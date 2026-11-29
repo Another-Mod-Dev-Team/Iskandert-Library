@@ -14,8 +14,9 @@ import org.jetbrains.annotations.Nullable;
 public final class SideFaceConfig {
     private SideMode mode = SideMode.UNSET;
     private GenericIoMode genericIo = GenericIoMode.BOTH;
-    private boolean pushEnabled = true;
-    private boolean pullEnabled = true;
+    /** Off by default; player enables via Seedes config (X clears when on). */
+    private boolean pushEnabled = false;
+    private boolean pullEnabled = false;
     /** Slot-block ids allowed on this face when mode is TYPED or when a filter is set. */
     private final LinkedHashSet<String> slotBlockFilter = new LinkedHashSet<>();
 
@@ -125,8 +126,8 @@ public final class SideFaceConfig {
     public void loadStub(ValueInput input) {
         mode = parseMode(input.getStringOr("mode", SideMode.UNSET.name()));
         genericIo = parseGeneric(input.getStringOr("genericIo", GenericIoMode.BOTH.name()));
-        pushEnabled = input.getBooleanOr("push", true);
-        pullEnabled = input.getBooleanOr("pull", true);
+        pushEnabled = input.getBooleanOr("push", false);
+        pullEnabled = input.getBooleanOr("pull", false);
         slotBlockFilter.clear();
         input.childrenList("filter").ifPresent(children -> {
             for (ValueInput child : children) {
