@@ -32,6 +32,13 @@ public abstract class MachineBlockEntity extends BlockEntity {
     @Nullable
     private UUID ownerPlayer;
 
+    /**
+     * Machine-wide active transfer flags (Seedes/Sides config push/pull). Apply to every face / cell
+     * that allows that direction; not stored per-face.
+     */
+    private boolean pushEnabled = false;
+    private boolean pullEnabled = false;
+
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, MachineLayout layout) {
         super(type, pos, state);
         this.layout = Objects.requireNonNull(layout, "layout");
@@ -53,6 +60,36 @@ public abstract class MachineBlockEntity extends BlockEntity {
 
     public MachineSideAccess sideAccess() {
         return sideAccess;
+    }
+
+    /** Global active push (all faces / factory cells that allow OUTPUT). Off by default. */
+    public boolean pushEnabled() {
+        return pushEnabled;
+    }
+
+    public void setPushEnabled(boolean pushEnabled) {
+        this.pushEnabled = pushEnabled;
+        setChanged();
+    }
+
+    public void togglePush() {
+        pushEnabled = !pushEnabled;
+        setChanged();
+    }
+
+    /** Global active pull (all faces / factory cells that allow INPUT). Off by default. */
+    public boolean pullEnabled() {
+        return pullEnabled;
+    }
+
+    public void setPullEnabled(boolean pullEnabled) {
+        this.pullEnabled = pullEnabled;
+        setChanged();
+    }
+
+    public void togglePull() {
+        pullEnabled = !pullEnabled;
+        setChanged();
     }
 
     /**
@@ -130,6 +167,8 @@ public abstract class MachineBlockEntity extends BlockEntity {
         super.saveAdditional(output);
         storage.save(output.child("machineStorage"));
         sideConfigs.saveStub(output.child("sideConfig"));
+        output.putBoolean("pushEnabled", pushEnabled);
+        output.putBoolean("pullEnabled", pullEnabled);
         if (ownerPlayer != null) {
             output.store("ownerPlayer", UUIDUtil.CODEC, ownerPlayer);
         }
@@ -141,5 +180,15 @@ public abstract class MachineBlockEntity extends BlockEntity {
         storage.load(input.childOrEmpty("machineStorage"));
         sideConfigs.loadStub(input.childOrEmpty("sideConfig"));
         ownerPlayer = input.read("ownerPlayer", UUIDUtil.CODEC).orElse(null);
+        // Prefer machine-level flags; migrate from any face that still has legacy per-face flags.
+        boolean anyFacePush = false;
+        boolean anyFacePull = false;
+        for (Direction face : Direction.values()) {
+            SideFaceConfig cfg = sideConfigs.get(face);
+            anyFacePush |= cfg.pushEnabled();
+            anyFacePull |= cfg.pullEnabled();
+        }
+        pushEnabled = input.getBooleanOr("pushEnabled", anyFacePush);
+        pullEnabled = input.getBooleanOr("pullEnabled", anyFacePull);
     }
 }
