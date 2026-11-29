@@ -1,18 +1,18 @@
 package net.unfamily.iskalib.machine;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
-import net.minecraft.core.BlockPos;
 
 /**
- * Declares the active push/pull API. Implementation is a no-op until serialization / tick mapping
- * (still <strong>OPEN</strong>) is closed. Passive pipe access uses capabilities instead.
+ * Library-side no-op hook. Real push/pull lives in consuming mods and must respect
+ * {@link SideFaceConfig#pushEnabled()} / {@link SideFaceConfig#pullEnabled()}.
  */
 public final class ActiveTransferStub {
     private ActiveTransferStub() {}
 
     /**
-     * @return always {@code false} in the stub (no transfer performed)
+     * @return always {@code false} (no transfer performed in the library stub)
      */
     public static boolean pushPullTick(
             Level level,
@@ -20,7 +20,6 @@ public final class ActiveTransferStub {
             MachineBlockEntity machine,
             Direction face,
             int budget) {
-        // OPEN: real push/pull will read SideFaceConfig + slot-block filters and move resources.
         return false;
     }
 }

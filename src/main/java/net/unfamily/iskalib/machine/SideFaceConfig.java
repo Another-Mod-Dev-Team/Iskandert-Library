@@ -9,13 +9,13 @@ import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Configuration for one machine face.
- *
- * <p><strong>OPEN:</strong> stub serialization only — definitive NBT schema and push/pull flags TBD.
+ * Configuration for one machine face: mode, generic IO, slot-block filter, push/pull flags.
  */
 public final class SideFaceConfig {
     private SideMode mode = SideMode.UNSET;
     private GenericIoMode genericIo = GenericIoMode.BOTH;
+    private boolean pushEnabled = true;
+    private boolean pullEnabled = true;
     /** Slot-block ids allowed on this face when mode is TYPED or when a filter is set. */
     private final LinkedHashSet<String> slotBlockFilter = new LinkedHashSet<>();
 
@@ -36,6 +36,30 @@ public final class SideFaceConfig {
 
     public void setGenericIo(GenericIoMode genericIo) {
         this.genericIo = Objects.requireNonNull(genericIo, "genericIo");
+    }
+
+    public boolean pushEnabled() {
+        return pushEnabled;
+    }
+
+    public void setPushEnabled(boolean pushEnabled) {
+        this.pushEnabled = pushEnabled;
+    }
+
+    public boolean pullEnabled() {
+        return pullEnabled;
+    }
+
+    public void setPullEnabled(boolean pullEnabled) {
+        this.pullEnabled = pullEnabled;
+    }
+
+    public void togglePush() {
+        pushEnabled = !pushEnabled;
+    }
+
+    public void togglePull() {
+        pullEnabled = !pullEnabled;
     }
 
     public Set<String> slotBlockFilter() {
@@ -81,24 +105,28 @@ public final class SideFaceConfig {
         Objects.requireNonNull(other, "other");
         this.mode = other.mode;
         this.genericIo = other.genericIo;
+        this.pushEnabled = other.pushEnabled;
+        this.pullEnabled = other.pullEnabled;
         this.slotBlockFilter.clear();
         this.slotBlockFilter.addAll(other.slotBlockFilter);
     }
 
-    /** Stub persist — schema OPEN. */
     public void saveStub(ValueOutput output) {
         output.putString("mode", mode.name());
         output.putString("genericIo", genericIo.name());
+        output.putBoolean("push", pushEnabled);
+        output.putBoolean("pull", pullEnabled);
         var list = output.childrenList("filter");
         for (String id : slotBlockFilter) {
             list.addChild().putString("id", id);
         }
     }
 
-    /** Stub load — schema OPEN. */
     public void loadStub(ValueInput input) {
         mode = parseMode(input.getStringOr("mode", SideMode.UNSET.name()));
         genericIo = parseGeneric(input.getStringOr("genericIo", GenericIoMode.BOTH.name()));
+        pushEnabled = input.getBooleanOr("push", true);
+        pullEnabled = input.getBooleanOr("pull", true);
         slotBlockFilter.clear();
         input.childrenList("filter").ifPresent(children -> {
             for (ValueInput child : children) {
