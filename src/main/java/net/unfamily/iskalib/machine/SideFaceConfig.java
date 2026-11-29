@@ -1,0 +1,128 @@
+package net.unfamily.iskalib.machine;
+
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.Objects;
+import java.util.Set;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Configuration for one machine face.
+ *
+ * <p><strong>OPEN:</strong> stub serialization only — definitive NBT schema and push/pull flags TBD.
+ */
+public final class SideFaceConfig {
+    private SideMode mode = SideMode.UNSET;
+    private GenericIoMode genericIo = GenericIoMode.BOTH;
+    /** Slot-block ids allowed on this face when mode is TYPED or when a filter is set. */
+    private final LinkedHashSet<String> slotBlockFilter = new LinkedHashSet<>();
+
+    public SideMode mode() {
+        return mode;
+    }
+
+    public void setMode(SideMode mode) {
+        this.mode = Objects.requireNonNull(mode, "mode");
+        if (mode == SideMode.LOCK) {
+            slotBlockFilter.clear();
+        }
+    }
+
+    public GenericIoMode genericIo() {
+        return genericIo;
+    }
+
+    public void setGenericIo(GenericIoMode genericIo) {
+        this.genericIo = Objects.requireNonNull(genericIo, "genericIo");
+    }
+
+    public Set<String> slotBlockFilter() {
+        return Collections.unmodifiableSet(slotBlockFilter);
+    }
+
+    public void setSlotBlockFilter(@Nullable Set<String> ids) {
+        slotBlockFilter.clear();
+        if (ids != null) {
+            for (String id : ids) {
+                if (id != null && !id.isBlank()) {
+                    slotBlockFilter.add(id);
+                }
+            }
+        }
+    }
+
+    public void addSlotBlockFilter(String id) {
+        if (id != null && !id.isBlank()) {
+            slotBlockFilter.add(id);
+        }
+    }
+
+    public boolean isLocked() {
+        return mode == SideMode.LOCK;
+    }
+
+    /**
+     * Whether {@code slotBlockId} may be exposed on this face given mode + filter.
+     * Lock always denies. Empty filter means no extra restriction beyond mode.
+     */
+    public boolean allowsSlotBlock(String slotBlockId) {
+        if (mode == SideMode.LOCK) {
+            return false;
+        }
+        if (slotBlockFilter.isEmpty()) {
+            return true;
+        }
+        return slotBlockFilter.contains(slotBlockId);
+    }
+
+    public void copyFrom(SideFaceConfig other) {
+        Objects.requireNonNull(other, "other");
+        this.mode = other.mode;
+        this.genericIo = other.genericIo;
+        this.slotBlockFilter.clear();
+        this.slotBlockFilter.addAll(other.slotBlockFilter);
+    }
+
+    /** Stub persist — schema OPEN. */
+    public void saveStub(ValueOutput output) {
+        output.putString("mode", mode.name());
+        output.putString("genericIo", genericIo.name());
+        var list = output.childrenList("filter");
+        for (String id : slotBlockFilter) {
+            list.addChild().putString("id", id);
+        }
+    }
+
+    /** Stub load — schema OPEN. */
+    public void loadStub(ValueInput input) {
+        mode = parseMode(input.getStringOr("mode", SideMode.UNSET.name()));
+        genericIo = parseGeneric(input.getStringOr("genericIo", GenericIoMode.BOTH.name()));
+        slotBlockFilter.clear();
+        input.childrenList("filter").ifPresent(children -> {
+            for (ValueInput child : children) {
+                String id = child.getStringOr("id", "");
+                if (!id.isEmpty()) {
+                    slotBlockFilter.add(id);
+                }
+            }
+        });
+    }
+
+    private static SideMode parseMode(String raw) {
+        try {
+            return SideMode.valueOf(raw);
+        } catch (IllegalArgumentException ignored) {
+            return SideMode.UNSET;
+        }
+    }
+
+    private static GenericIoMode parseGeneric(String raw) {
+        try {
+            return GenericIoMode.valueOf(raw);
+        } catch (IllegalArgumentException ignored) {
+            return GenericIoMode.BOTH;
+        }
+    }
+}

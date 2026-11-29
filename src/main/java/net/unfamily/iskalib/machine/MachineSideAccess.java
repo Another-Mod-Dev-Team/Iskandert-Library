@@ -1,0 +1,142 @@
+package net.unfamily.iskalib.machine;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import net.minecraft.core.Direction;
+import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.energy.EnergyHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * Resolves NeoForge 26 capabilities for a face from {@link SideFaceConfig} + {@link MachineStorage}.
+ */
+public final class MachineSideAccess {
+    private final MachineStorage storage;
+    private final SideConfigMap sides;
+
+    public MachineSideAccess(MachineStorage storage, SideConfigMap sides) {
+        this.storage = Objects.requireNonNull(storage, "storage");
+        this.sides = Objects.requireNonNull(sides, "sides");
+    }
+
+    @Nullable
+    public ResourceHandler<ItemResource> items(@Nullable Direction side) {
+        if (side == null) {
+            return combineItems(storage.layout().itemBlocksForAutomation());
+        }
+        SideFaceConfig cfg = sides.get(side);
+        if (cfg.isLocked()) {
+            return null;
+        }
+        List<SlotBlock> blocks = filterBlocks(storage.layout().itemBlocksForAutomation(), cfg);
+        if (blocks.isEmpty()) {
+            return null;
+        }
+        return combineItems(blocks);
+    }
+
+    @Nullable
+    public ResourceHandler<FluidResource> fluids(@Nullable Direction side) {
+        if (side == null) {
+            return combineFluids(storage.layout().fluidBlocks());
+        }
+        SideFaceConfig cfg = sides.get(side);
+        if (cfg.isLocked()) {
+            return null;
+        }
+        List<SlotBlock> blocks = filterBlocks(storage.layout().fluidBlocks(), cfg);
+        if (blocks.isEmpty()) {
+            return null;
+        }
+        return combineFluids(blocks);
+    }
+
+    @Nullable
+    public EnergyHandler energy(@Nullable Direction side) {
+        MachineLayout layout = storage.layout();
+        if (layout.energyCapacity() <= 0L) {
+            return null;
+        }
+        if (side != null) {
+            SideFaceConfig cfg = sides.get(side);
+            if (cfg.isLocked() && !layout.generatorFixedEnergyOutput()) {
+                return null;
+            }
+            // Generators keep fixed energy exposure even when faces are locked for items/fluids.
+            if (cfg.mode() == SideMode.GENERIC_IO && !layout.generatorFixedEnergyOutput()) {
+                // Energy remains always-IO on non-generator machines for v1 unless locked.
+            }
+        }
+        return storage.energy();
+    }
+
+    private List<SlotBlock> filterBlocks(List<SlotBlock> candidates, SideFaceConfig cfg) {
+        List<SlotBlock> out = new ArrayList<>();
+        for (SlotBlock block : candidates) {
+            if (!cfg.allowsSlotBlock(block.id())) {
+                continue;
+            }
+            if (cfg.mode() == SideMode.TYPED && cfg.slotBlockFilter().isEmpty()) {
+                // Typed without filter: still allow all (filter expected when GUI sets it).
+                out.add(block);
+                continue;
+            }
+            if (cfg.mode() == SideMode.GENERIC_IO) {
+                GenericIoMode io = cfg.genericIo();
+                if (io == GenericIoMode.INPUT && !block.role().allowsInsert()) {
+                    continue;
+                }
+                if (io == GenericIoMode.OUTPUT && !block.role().allowsExtract()) {
+                    continue;
+                }
+            }
+            out.add(block);
+        }
+        return out;
+    }
+
+    @Nullable
+    private ResourceHandler<ItemResource> combineItems(List<SlotBlock> blocks) {
+        List<ResourceHandler<ItemResource>> handlers = new ArrayList<>();
+        for (SlotBlock block : blocks) {
+            var handler = storage.itemHandler(block.id());
+            if (handler != null) {
+                // Role locks for automation only; BE process code uses MachineStorage raw handlers.
+                handlers.add(RoleLockedResourceHandler.forAutomation(handler, block.role()));
+            }
+        }
+        if (handlers.isEmpty()) {
+            return null;
+        }
+        if (handlers.size() == 1) {
+            return handlers.get(0);
+        }
+        @SuppressWarnings("unchecked")
+        ResourceHandler<ItemResource>[] array = handlers.toArray(ResourceHandler[]::new);
+        return new CombinedResourceHandler<>(array);
+    }
+
+    @Nullable
+    private ResourceHandler<FluidResource> combineFluids(List<SlotBlock> blocks) {
+        List<ResourceHandler<FluidResource>> handlers = new ArrayList<>();
+        for (SlotBlock block : blocks) {
+            var handler = storage.fluidHandler(block.id());
+            if (handler != null) {
+                handlers.add(RoleLockedResourceHandler.forAutomation(handler, block.role()));
+            }
+        }
+        if (handlers.isEmpty()) {
+            return null;
+        }
+        if (handlers.size() == 1) {
+            return handlers.get(0);
+        }
+        @SuppressWarnings("unchecked")
+        ResourceHandler<FluidResource>[] array = handlers.toArray(ResourceHandler[]::new);
+        return new CombinedResourceHandler<>(array);
+    }
+}

@@ -1,0 +1,35 @@
+package net.unfamily.iskalib.machine;
+
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * Named group of slots (machine-dependent partition: item inputs, fluid1, fluid2, …).
+ *
+ * @param id    filterable id used by {@link SideFaceConfig} typed mode / filters
+ * @param kind  shared resource kind for this block
+ * @param role  dominant role for GenericIO matching
+ * @param slots ordered specs (indices local to this block's handler)
+ */
+public record SlotBlock(String id, SlotResourceKind kind, SlotRole role, List<SlotSpec> slots) {
+    public SlotBlock {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(kind, "kind");
+        Objects.requireNonNull(role, "role");
+        Objects.requireNonNull(slots, "slots");
+        if (id.isBlank()) {
+            throw new IllegalArgumentException("id must not be blank");
+        }
+        slots = List.copyOf(slots);
+        for (SlotSpec slot : slots) {
+            if (slot.kind() != kind) {
+                throw new IllegalArgumentException(
+                        "Slot " + slot.id() + " kind " + slot.kind() + " != block kind " + kind);
+            }
+        }
+    }
+
+    public int size() {
+        return slots.size();
+    }
+}
