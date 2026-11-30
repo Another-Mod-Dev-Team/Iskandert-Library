@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
+import net.neoforged.neoforge.transfer.RangedResourceHandler;
 import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
@@ -25,8 +26,17 @@ public final class MachineSideAccess {
 
     @Nullable
     public ResourceHandler<ItemResource> items(@Nullable Direction side) {
+        return items(side, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Item capability for a face, optionally limited to the first {@code maxSlotsPerBlock} indices
+     * of each exposed slot-block (e.g. {@code 1} = lane 0 only on a multi-lane machine).
+     */
+    @Nullable
+    public ResourceHandler<ItemResource> items(@Nullable Direction side, int maxSlotsPerBlock) {
         if (side == null) {
-            return combineItems(storage.layout().itemBlocksForAutomation());
+            return combineItems(storage.layout().itemBlocksForAutomation(), maxSlotsPerBlock);
         }
         SideFaceConfig cfg = sides.get(side);
         if (cfg.isLocked()) {
@@ -36,7 +46,7 @@ public final class MachineSideAccess {
         if (blocks.isEmpty()) {
             return null;
         }
-        return combineItems(blocks);
+        return combineItems(blocks, maxSlotsPerBlock);
     }
 
     @Nullable
@@ -100,14 +110,20 @@ public final class MachineSideAccess {
     }
 
     @Nullable
-    private ResourceHandler<ItemResource> combineItems(List<SlotBlock> blocks) {
+    private ResourceHandler<ItemResource> combineItems(List<SlotBlock> blocks, int maxSlotsPerBlock) {
         List<ResourceHandler<ItemResource>> handlers = new ArrayList<>();
+        int limit = Math.max(0, maxSlotsPerBlock);
         for (SlotBlock block : blocks) {
             var handler = storage.itemHandler(block.id());
-            if (handler != null) {
-                // Role locks for automation only; BE process code uses MachineStorage raw handlers.
-                handlers.add(RoleLockedResourceHandler.forAutomation(handler, block.role()));
+            if (handler == null || handler.size() <= 0 || limit == 0) {
+                continue;
             }
+            // Role locks for automation only; BE process code uses MachineStorage raw handlers.
+            ResourceHandler<ItemResource> locked = RoleLockedResourceHandler.forAutomation(handler, block.role());
+            if (limit < locked.size()) {
+                locked = RangedResourceHandler.of(locked, 0, limit);
+            }
+            handlers.add(locked);
         }
         if (handlers.isEmpty()) {
             return null;
