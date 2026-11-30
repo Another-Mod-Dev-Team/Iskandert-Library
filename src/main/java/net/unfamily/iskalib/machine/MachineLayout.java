@@ -71,6 +71,17 @@ public final class MachineLayout {
         return slotBlocks.values().stream().filter(b -> b.kind() == SlotResourceKind.FLUID).toList();
     }
 
+    public List<SlotBlock> gasBlocks() {
+        return slotBlocks.values().stream().filter(b -> b.kind() == SlotResourceKind.GAS).toList();
+    }
+
+    /** Liquid + gas tanks (both use NeoForge fluid transfer). */
+    public List<SlotBlock> fluidOrGasBlocks() {
+        return slotBlocks.values().stream()
+                .filter(b -> b.kind() == SlotResourceKind.FLUID || b.kind() == SlotResourceKind.GAS)
+                .toList();
+    }
+
     public long energyCapacity() {
         return energyCapacity;
     }

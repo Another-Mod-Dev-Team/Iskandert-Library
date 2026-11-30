@@ -6,9 +6,9 @@ import java.util.Objects;
  * Fixed (code-declared) description of one storage unit inside a {@link SlotBlock}.
  *
  * @param id       stable id within the machine layout
- * @param kind     item / fluid / energy
+ * @param kind     item / fluid / gas / energy
  * @param role     INPUT / OUTPUT / BOTH
- * @param capacity stack size, fluid mB, or FE capacity depending on {@code kind}
+ * @param capacity stack size, fluid/gas mB, or FE capacity depending on {@code kind}
  * @param index    index within the parent block's handler (0-based)
  */
 public record SlotSpec(String id, SlotResourceKind kind, SlotRole role, long capacity, int index) {
@@ -33,6 +33,11 @@ public record SlotSpec(String id, SlotResourceKind kind, SlotRole role, long cap
 
     public static SlotSpec fluid(String id, SlotRole role, int capacityMb, int index) {
         return new SlotSpec(id, SlotResourceKind.FLUID, role, capacityMb, index);
+    }
+
+    /** Gas tank (fluid transfer API; separate kind for module {@code inc_gas_cap}). */
+    public static SlotSpec gas(String id, SlotRole role, int capacityMb, int index) {
+        return new SlotSpec(id, SlotResourceKind.GAS, role, capacityMb, index);
     }
 
     public static SlotSpec energy(String id, SlotRole role, int capacityFe, int index) {

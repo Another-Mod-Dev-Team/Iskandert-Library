@@ -42,9 +42,15 @@ public abstract class MachineBlockEntity extends BlockEntity {
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, MachineLayout layout) {
         super(type, pos, state);
         this.layout = Objects.requireNonNull(layout, "layout");
-        this.storage = new MachineStorage(layout, this::setChanged);
+        this.storage = new MachineStorage(layout, this::setChanged, this::refreshModuleDerivedState);
         this.sideAccess = new MachineSideAccess(storage, sideConfigs);
     }
+
+    /**
+     * Called after module-slot contents change and after {@link #loadAdditional}.
+     * Mods override to re-apply module bonuses (energy / fluid / gas / UF capacity, etc.).
+     */
+    protected void refreshModuleDerivedState() {}
 
     public MachineLayout machineLayout() {
         return layout;
@@ -190,5 +196,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
         }
         pushEnabled = input.getBooleanOr("pushEnabled", anyFacePush);
         pullEnabled = input.getBooleanOr("pullEnabled", anyFacePull);
+        // Recompute module-derived capacities after NBT load (UF may have serialized a stale capacity).
+        refreshModuleDerivedState();
     }
 }

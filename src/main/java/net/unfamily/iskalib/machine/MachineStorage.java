@@ -7,7 +7,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.transfer.energy.SimpleEnergyHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import net.unfamily.iskalib.flux.IUnknownFluxStorage;
@@ -15,32 +14,53 @@ import net.unfamily.iskalib.flux.UnknownFluxStorage;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Serializable FE / item / fluid (+ optional Unknown Flux) storage for a {@link MachineLayout}.
+ * Serializable FE / item / fluid / gas (+ optional Unknown Flux) storage for a {@link MachineLayout}.
  */
 public final class MachineStorage {
     private final MachineLayout layout;
     private final Map<String, ItemStacksResourceHandler> itemHandlers = new LinkedHashMap<>();
-    private final Map<String, FluidStacksResourceHandler> fluidHandlers = new LinkedHashMap<>();
-    private final SimpleEnergyHandler energy;
+    private final Map<String, ResizableFluidStacksResourceHandler> fluidHandlers = new LinkedHashMap<>();
+    private final Map<String, Integer> baseFluidCapacities = new LinkedHashMap<>();
+    private final Map<String, SlotResourceKind> fluidKinds = new LinkedHashMap<>();
+    private final ResizableEnergyHandler energy;
     @Nullable
     private final IUnknownFluxStorage unknownFlux;
+    @Nullable
+    private final Runnable onModulesChanged;
 
     public MachineStorage(MachineLayout layout, Runnable onChanged) {
+        this(layout, onChanged, null);
+    }
+
+    /**
+     * @param onModulesChanged optional hook when the reserved modules item array changes
+     *                         (in addition to {@code onChanged})
+     */
+    public MachineStorage(MachineLayout layout, Runnable onChanged, @Nullable Runnable onModulesChanged) {
         this.layout = Objects.requireNonNull(layout, "layout");
         Objects.requireNonNull(onChanged, "onChanged");
+        this.onModulesChanged = onModulesChanged;
         for (SlotBlock block : layout.slotBlocks()) {
             switch (block.kind()) {
-                case ITEM -> itemHandlers.put(block.id(), new ItemStacksResourceHandler(block.size()) {
-                    @Override
-                    protected void onContentsChanged(int index, ItemStack previousContents) {
-                        onChanged.run();
-                    }
-                });
-                case FLUID -> {
+                case ITEM -> {
+                    boolean modules = MachineLayout.isModulesBlockId(block.id());
+                    itemHandlers.put(block.id(), new ItemStacksResourceHandler(block.size()) {
+                        @Override
+                        protected void onContentsChanged(int index, ItemStack previousContents) {
+                            onChanged.run();
+                            if (modules && MachineStorage.this.onModulesChanged != null) {
+                                MachineStorage.this.onModulesChanged.run();
+                            }
+                        }
+                    });
+                }
+                case FLUID, GAS -> {
                     int capacityMb = block.slots().isEmpty()
                             ? 8_000
                             : (int) Math.min(Integer.MAX_VALUE, block.slots().get(0).capacity());
-                    fluidHandlers.put(block.id(), new FluidStacksResourceHandler(block.size(), capacityMb) {
+                    baseFluidCapacities.put(block.id(), capacityMb);
+                    fluidKinds.put(block.id(), block.kind());
+                    fluidHandlers.put(block.id(), new ResizableFluidStacksResourceHandler(block.size(), capacityMb) {
                         @Override
                         protected void onContentsChanged(int index, FluidStack previousContents) {
                             onChanged.run();
@@ -52,7 +72,7 @@ public final class MachineStorage {
                 }
             }
         }
-        this.energy = new SimpleEnergyHandler(
+        this.energy = new ResizableEnergyHandler(
                 (int) Math.min(Integer.MAX_VALUE, layout.energyCapacity()),
                 (int) Math.min(Integer.MAX_VALUE, layout.energyMaxInsert()),
                 (int) Math.min(Integer.MAX_VALUE, layout.energyMaxExtract())) {
@@ -101,13 +121,37 @@ public final class MachineStorage {
         return fluidHandlers.get(slotBlockId);
     }
 
-    public SimpleEnergyHandler energy() {
+    public ResizableEnergyHandler energy() {
         return energy;
     }
 
     @Nullable
     public IUnknownFluxStorage unknownFlux() {
         return unknownFlux;
+    }
+
+    /**
+     * Sets live capacities to layout base + additive bonuses (e.g. from modules).
+     * Clamps stored energy / UF when capacity shrinks. Fluid amount stays; capacity only grows/shrinks the limit.
+     */
+    public void applyCapacityBonuses(long energyBonus, int fluidBonusMb, int gasBonusMb, long ufBonus) {
+        long energyCap = Math.max(0L, layout.energyCapacity() + Math.max(0L, energyBonus));
+        energy.setCapacity((int) Math.min(Integer.MAX_VALUE, energyCap));
+
+        for (var entry : fluidHandlers.entrySet()) {
+            String id = entry.getKey();
+            int base = baseFluidCapacities.getOrDefault(id, 0);
+            SlotResourceKind kind = fluidKinds.getOrDefault(id, SlotResourceKind.FLUID);
+            int bonus = kind == SlotResourceKind.GAS ? Math.max(0, gasBonusMb) : Math.max(0, fluidBonusMb);
+            long cap = Math.max(0L, (long) base + bonus);
+            entry.getValue().setCapacity((int) Math.min(Integer.MAX_VALUE, cap));
+        }
+
+        if (unknownFlux instanceof UnknownFluxStorage storage) {
+            long base = layout.unknownFluxCapacity();
+            long cap = Math.max(0L, base + Math.max(0L, ufBonus));
+            storage.resize(cap, cap, cap);
+        }
     }
 
     public void save(ValueOutput output) {

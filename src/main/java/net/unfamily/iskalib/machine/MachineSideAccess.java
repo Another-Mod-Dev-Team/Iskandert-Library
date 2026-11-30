@@ -51,14 +51,15 @@ public final class MachineSideAccess {
 
     @Nullable
     public ResourceHandler<FluidResource> fluids(@Nullable Direction side) {
+        // Liquid + gas tanks share NeoForge fluid transfer.
         if (side == null) {
-            return combineFluids(storage.layout().fluidBlocks());
+            return combineFluids(storage.layout().fluidOrGasBlocks());
         }
         SideFaceConfig cfg = sides.get(side);
         if (cfg.isLocked()) {
             return null;
         }
-        List<SlotBlock> blocks = filterBlocks(storage.layout().fluidBlocks(), cfg);
+        List<SlotBlock> blocks = filterBlocks(storage.layout().fluidOrGasBlocks(), cfg);
         if (blocks.isEmpty()) {
             return null;
         }
