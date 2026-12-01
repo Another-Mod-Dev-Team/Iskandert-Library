@@ -43,23 +43,29 @@ public record LiquidTypeProperties(
             300,
             1000);
 
-    /** Colossal molten metal convention: hot, viscous, not swimmable. */
+    /**
+     * Molten metal convention: hot (lava-like burn via {@link DimensionTickLiquidBlock}),
+     * moderately viscous (not glue), not swimmable. Temperature {@code >=} {@link #MOLTEN_BURN_TEMPERATURE}
+     * triggers ignite + lava hurt on contact.
+     */
+    public static final int MOLTEN_BURN_TEMPERATURE = 1000;
+
     public static final LiquidTypeProperties MOLTEN = new LiquidTypeProperties(
-            DEFAULT.motionScale,
+            0.007D,
             true,
             false,
             false,
             DEFAULT.fallDistanceModifier,
-            DEFAULT.canExtinguish,
             false,
-            DEFAULT.supportsBoating,
-            DEFAULT.canHydrate,
-            DEFAULT.pathType,
-            DEFAULT.adjacentPathType,
+            false,
+            false,
+            false,
+            PathType.LAVA,
+            PathType.LAVA,
             DEFAULT.rarity,
-            1000,
+            3000,
             1300,
-            6000);
+            3000);
 
     /** Colossal gelid breezium: cold water-like movement. */
     public static final LiquidTypeProperties COLD_WATER_LIKE = new LiquidTypeProperties(

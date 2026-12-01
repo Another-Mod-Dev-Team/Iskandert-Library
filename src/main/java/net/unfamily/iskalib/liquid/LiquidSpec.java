@@ -185,6 +185,7 @@ public record LiquidSpec(
         return withTypeProperties(type).withBlockProperties(blockProperties.withLoggable(loggable));
     }
 
+    /** Hot molten metal: lava-like burn on contact, path type lava, viscosity closer to lava than glue. */
     public LiquidSpec withMoltenType() {
         return withTypeProperties(LiquidTypeProperties.MOLTEN);
     }

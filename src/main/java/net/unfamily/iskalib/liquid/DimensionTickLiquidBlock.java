@@ -6,6 +6,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.InsideBlockEffectType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -15,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,6 +45,29 @@ public class DimensionTickLiquidBlock extends LiquidBlock {
 
     public Identifier sourceFluidId() {
         return sourceFluidId;
+    }
+
+    /**
+     * Hot molten fluids (temperature {@code >=} {@link LiquidTypeProperties#MOLTEN_BURN_TEMPERATURE})
+     * ignite and apply lava-like damage, same contact contract as lava cauldrons.
+     */
+    @Override
+    protected void entityInside(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Entity entity,
+            InsideBlockEffectApplier effectApplier,
+            boolean isPrecise
+    ) {
+        FluidState fluidState = state.getFluidState();
+        if (!fluidState.isEmpty()
+                && fluidState.getFluidType().getTemperature() >= LiquidTypeProperties.MOLTEN_BURN_TEMPERATURE) {
+            effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
+            effectApplier.apply(InsideBlockEffectType.LAVA_IGNITE);
+            effectApplier.runAfter(InsideBlockEffectType.LAVA_IGNITE, Entity::lavaHurt);
+        }
+        super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
     }
 
     @Override
