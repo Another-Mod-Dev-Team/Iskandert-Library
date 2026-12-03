@@ -10,6 +10,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Configuration for one machine face: mode, generic IO, slot-block filter, push/pull flags.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class SideFaceConfig {
     private SideMode mode = SideMode.UNSET;

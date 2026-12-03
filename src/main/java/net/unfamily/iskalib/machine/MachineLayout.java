@@ -12,6 +12,9 @@ import java.util.Optional;
  *
  * <p>Every layout includes a reserved {@link #MODULES_BLOCK_ID} item array for modules/upgrades
  * (persisted with the BE; GUI wiring is a later layer).
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class MachineLayout {
     /** Reserved slot-block id for modules / upgrade items. Not exposed on side capabilities. */

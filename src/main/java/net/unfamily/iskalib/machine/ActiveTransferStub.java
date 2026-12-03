@@ -7,6 +7,9 @@ import net.minecraft.world.level.Level;
 /**
  * Library-side no-op hook. Real push/pull lives in consuming mods and must respect
  * {@link SideFaceConfig#pushEnabled()} / {@link SideFaceConfig#pullEnabled()}.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class ActiveTransferStub {
     private ActiveTransferStub() {}

@@ -21,6 +21,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Base machine block entity: {@code ownerPlayer}, layout-backed storage, side-config stub, capability
  * resolution. No GUI.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public abstract class MachineBlockEntity extends BlockEntity {
     private final MachineLayout layout;

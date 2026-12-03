@@ -10,6 +10,8 @@ import java.util.Objects;
  * @param role     INPUT / OUTPUT / BOTH
  * @param capacity stack size, fluid/gas mB, or FE capacity depending on {@code kind}
  * @param index    index within the parent block's handler (0-based)
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public record SlotSpec(String id, SlotResourceKind kind, SlotRole role, long capacity, int index) {
     public SlotSpec {

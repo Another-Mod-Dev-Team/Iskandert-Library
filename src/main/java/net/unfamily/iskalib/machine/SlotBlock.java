@@ -10,6 +10,8 @@ import java.util.Objects;
  * @param kind  shared resource kind for this block
  * @param role  dominant role for GenericIO matching
  * @param slots ordered specs (indices local to this block's handler)
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public record SlotBlock(String id, SlotResourceKind kind, SlotRole role, List<SlotSpec> slots) {
     public SlotBlock {

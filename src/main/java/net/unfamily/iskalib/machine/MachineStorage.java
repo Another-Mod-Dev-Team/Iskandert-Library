@@ -15,6 +15,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Serializable FE / item / fluid / gas (+ optional Unknown Flux) storage for a {@link MachineLayout}.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class MachineStorage {
     private final MachineLayout layout;

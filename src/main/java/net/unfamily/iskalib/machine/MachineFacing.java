@@ -7,6 +7,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /**
  * Logical front for vertical machine models: front slot face is {@link Direction#UP},
  * secondary to the block's horizontal facing.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class MachineFacing {
     private MachineFacing() {}

@@ -15,6 +15,9 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
  *   <li>{@link SlotRole#OUTPUT} — extract OK, insert blocked for everyone via capability / GUI
  *   <li>{@link SlotRole#BOTH} — no wrap
  * </ul>
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class RoleLockedResourceHandler<T extends Resource> extends DelegatingResourceHandler<T> {
     private final boolean allowInsert;

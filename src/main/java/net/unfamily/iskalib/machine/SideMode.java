@@ -2,6 +2,9 @@ package net.unfamily.iskalib.machine;
 
 /**
  * Per-face side configuration mode.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public enum SideMode {
     /** Default smooth side: all slots / energy IO per machine v1 rules. */

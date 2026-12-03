@@ -14,6 +14,9 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Resolves NeoForge 26 capabilities for a face from {@link SideFaceConfig} + {@link MachineStorage}.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class MachineSideAccess {
     private final MachineStorage storage;

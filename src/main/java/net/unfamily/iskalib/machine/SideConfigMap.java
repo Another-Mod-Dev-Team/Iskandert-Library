@@ -11,6 +11,9 @@ import net.minecraft.world.level.storage.ValueOutput;
  * Side configs for the six block faces of a single machine.
  *
  * <p>Factory faces (up to 6×9) will reuse {@link SideFaceConfig} with a different key space later.
+ *
+ * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
+ *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
  */
 public final class SideConfigMap {
     private final EnumMap<Direction, SideFaceConfig> faces = new EnumMap<>(Direction.class);
