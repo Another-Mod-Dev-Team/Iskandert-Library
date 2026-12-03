@@ -28,6 +28,12 @@ public final class MachineSounds {
             key -> SoundEvent.createVariableRangeEvent(
                     Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "induction_machines")));
 
+    /** Heavy Press impact / work cue ({@code press.ogg}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRESS_WORK = SOUND_EVENTS.register(
+            "press_work",
+            key -> SoundEvent.createVariableRangeEvent(
+                    Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "press_work")));
+
     private MachineSounds() {}
 
     public static void register(IEventBus bus) {

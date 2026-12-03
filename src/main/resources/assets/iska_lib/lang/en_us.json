@@ -70,5 +70,6 @@
   "block.iska_lib.half_sound": "Half Sound",
   "item.iska_lib.half_sound": "Half Sound",
   "subtitles.iska_lib.crusher_work": "Machine crushes",
-  "subtitles.iska_lib.induction_machines": "Induction hums"
+  "subtitles.iska_lib.induction_machines": "Induction hums",
+  "subtitles.iska_lib.press_work": "Press strikes"
 }

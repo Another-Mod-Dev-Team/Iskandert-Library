@@ -18,5 +18,15 @@
         "volume": 1.0
       }
     ]
+  },
+  "press_work": {
+    "subtitle": "subtitles.iska_lib.press_work",
+    "sounds": [
+      {
+        "name": "iska_lib:press",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
   }
 }
