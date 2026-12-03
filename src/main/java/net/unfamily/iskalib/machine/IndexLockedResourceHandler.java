@@ -1,0 +1,84 @@
+package net.unfamily.iskalib.machine;
+
+import java.util.Objects;
+import java.util.function.IntPredicate;
+import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.resource.Resource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+
+/**
+ * Blocks insert/extract on individual indices when {@code locked.test(index)} is true.
+ * Used for machine slot-lock overlays (distinct from {@link RoleLockedResourceHandler}).
+ */
+public final class IndexLockedResourceHandler<T extends Resource> extends DelegatingResourceHandler<T> {
+    private final IntPredicate locked;
+
+    public IndexLockedResourceHandler(ResourceHandler<T> delegate, IntPredicate locked) {
+        super(delegate);
+        this.locked = Objects.requireNonNull(locked, "locked");
+    }
+
+    public static <T extends Resource> ResourceHandler<T> wrap(ResourceHandler<T> delegate, IntPredicate locked) {
+        if (locked == null) {
+            return delegate;
+        }
+        return new IndexLockedResourceHandler<>(delegate, locked);
+    }
+
+    private boolean isLocked(int index) {
+        return locked.test(index);
+    }
+
+    @Override
+    public boolean isValid(int index, T resource) {
+        return !isLocked(index) && super.isValid(index, resource);
+    }
+
+    @Override
+    public int insert(int index, T resource, int amount, TransactionContext transaction) {
+        if (isLocked(index)) {
+            return 0;
+        }
+        return super.insert(index, resource, amount, transaction);
+    }
+
+    @Override
+    public int insert(T resource, int amount, TransactionContext transaction) {
+        // Skip locked indices by inserting per-slot.
+        int inserted = 0;
+        int left = amount;
+        for (int i = 0; i < size() && left > 0; i++) {
+            if (isLocked(i)) {
+                continue;
+            }
+            int got = super.insert(i, resource, left, transaction);
+            inserted += got;
+            left -= got;
+        }
+        return inserted;
+    }
+
+    @Override
+    public int extract(int index, T resource, int amount, TransactionContext transaction) {
+        if (isLocked(index)) {
+            return 0;
+        }
+        return super.extract(index, resource, amount, transaction);
+    }
+
+    @Override
+    public int extract(T resource, int amount, TransactionContext transaction) {
+        int extracted = 0;
+        int left = amount;
+        for (int i = 0; i < size() && left > 0; i++) {
+            if (isLocked(i)) {
+                continue;
+            }
+            int got = super.extract(i, resource, left, transaction);
+            extracted += got;
+            left -= got;
+        }
+        return extracted;
+    }
+}

@@ -3,6 +3,7 @@ package net.unfamily.iskalib.machine;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiPredicate;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
 import net.neoforged.neoforge.transfer.RangedResourceHandler;
@@ -21,10 +22,21 @@ import org.jetbrains.annotations.Nullable;
 public final class MachineSideAccess {
     private final MachineStorage storage;
     private final SideConfigMap sides;
+    /** Optional per-block slot lock: {@code (blockId, indexWithinBlock) -> locked}. */
+    @Nullable
+    private final BiPredicate<String, Integer> slotLocked;
 
     public MachineSideAccess(MachineStorage storage, SideConfigMap sides) {
+        this(storage, sides, null);
+    }
+
+    public MachineSideAccess(
+            MachineStorage storage,
+            SideConfigMap sides,
+            @Nullable BiPredicate<String, Integer> slotLocked) {
         this.storage = Objects.requireNonNull(storage, "storage");
         this.sides = Objects.requireNonNull(sides, "sides");
+        this.slotLocked = slotLocked;
     }
 
     @Nullable
@@ -124,6 +136,7 @@ public final class MachineSideAccess {
             }
             // Role locks for automation only; BE process code uses MachineStorage raw handlers.
             ResourceHandler<ItemResource> locked = RoleLockedResourceHandler.forAutomation(handler, block.role());
+            locked = applyIndexLocks(locked, block.id());
             if (limit < locked.size()) {
                 locked = RangedResourceHandler.of(locked, 0, limit);
             }
@@ -146,7 +159,9 @@ public final class MachineSideAccess {
         for (SlotBlock block : blocks) {
             var handler = storage.fluidHandler(block.id());
             if (handler != null) {
-                handlers.add(RoleLockedResourceHandler.forAutomation(handler, block.role()));
+                ResourceHandler<FluidResource> locked =
+                        RoleLockedResourceHandler.forAutomation(handler, block.role());
+                handlers.add(applyIndexLocks(locked, block.id()));
             }
         }
         if (handlers.isEmpty()) {
@@ -158,5 +173,13 @@ public final class MachineSideAccess {
         @SuppressWarnings("unchecked")
         ResourceHandler<FluidResource>[] array = handlers.toArray(ResourceHandler[]::new);
         return new CombinedResourceHandler<>(array);
+    }
+
+    private <T extends net.neoforged.neoforge.transfer.resource.Resource> ResourceHandler<T> applyIndexLocks(
+            ResourceHandler<T> handler, String blockId) {
+        if (slotLocked == null) {
+            return handler;
+        }
+        return IndexLockedResourceHandler.wrap(handler, index -> slotLocked.test(blockId, index));
     }
 }

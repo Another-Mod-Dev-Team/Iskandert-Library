@@ -46,7 +46,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
         super(type, pos, state);
         this.layout = Objects.requireNonNull(layout, "layout");
         this.storage = new MachineStorage(layout, this::setChanged, this::refreshModuleDerivedState);
-        this.sideAccess = new MachineSideAccess(storage, sideConfigs);
+        this.sideAccess = new MachineSideAccess(storage, sideConfigs, this::isAutomationSlotLocked);
     }
 
     /**
@@ -54,6 +54,14 @@ public abstract class MachineBlockEntity extends BlockEntity {
      * Mods override to re-apply module bonuses (energy / fluid / gas / UF capacity, etc.).
      */
     protected void refreshModuleDerivedState() {}
+
+    /**
+     * Optional per-index slot lock for automation capabilities ({@code blockId}, absolute index
+     * inside that slot-block). Default: never locked. Advanced machines override for slot-lock UI.
+     */
+    protected boolean isAutomationSlotLocked(String blockId, int index) {
+        return false;
+    }
 
     public MachineLayout machineLayout() {
         return layout;

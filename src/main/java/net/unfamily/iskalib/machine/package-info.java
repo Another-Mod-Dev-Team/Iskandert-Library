@@ -7,6 +7,8 @@
  * until a Library release marks the engine ready.
  *
  * <p>Side-config serialization and active push/pull tick mapping remain <strong>OPEN</strong>;
- * Phase 0 provides data-compatible stubs only (no GUI).
+ * Phase 0 provides data-compatible stubs only. Shared machine GUI chrome (textures, icon button,
+ * {@code half_sound}) lives in {@code net.unfamily.iskalib.client.gui}; shared work sounds in
+ * {@code net.unfamily.iskalib.sound} (also WIP).
  */
 package net.unfamily.iskalib.machine;

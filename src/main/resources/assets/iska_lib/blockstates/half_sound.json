@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "iska_lib:block/half_sound" }
+  }
+}

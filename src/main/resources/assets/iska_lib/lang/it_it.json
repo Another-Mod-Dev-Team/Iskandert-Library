@@ -66,5 +66,9 @@
   "ftbquests.reward.iska_lib.iska_currency.failed": "Impossibile aggiornare il saldo del team di %s %s.",
   "commands.iska_lib.stage.edit.unavailable": "Stage Generator non disponibile (installa Another Stages).",
   "gui.iska_lib.encoding_arrow.up": "Modalità encoding precedenti",
-  "gui.iska_lib.encoding_arrow.down": "Altre modalità encoding"
+  "gui.iska_lib.encoding_arrow.down": "Altre modalità encoding",
+  "block.iska_lib.half_sound": "Suono a metà",
+  "item.iska_lib.half_sound": "Suono a metà",
+  "subtitles.iska_lib.crusher_work": "Macchina che frantuma",
+  "subtitles.iska_lib.induction_machines": "Ronzio a induzione"
 }

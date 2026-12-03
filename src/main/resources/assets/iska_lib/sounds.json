@@ -1,0 +1,22 @@
+{
+  "crusher_work": {
+    "subtitle": "subtitles.iska_lib.crusher_work",
+    "sounds": [
+      {
+        "name": "iska_lib:crusher",
+        "stream": false,
+        "volume": 0.85
+      }
+    ]
+  },
+  "induction_machines": {
+    "subtitle": "subtitles.iska_lib.induction_machines",
+    "sounds": [
+      {
+        "name": "iska_lib:induction_machines",
+        "stream": false,
+        "volume": 1.0
+      }
+    ]
+  }
+}
