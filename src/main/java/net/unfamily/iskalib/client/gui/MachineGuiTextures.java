@@ -28,6 +28,7 @@ public final class MachineGuiTextures {
     public static final Identifier SLOT_LOCKED = gui("buttons/slot_locked.png");
     /** Recipe lock toggle (AI / similar machines). */
     public static final Identifier MARK_RECIPE = gui("buttons/mark_recipe.png");
+    public static final Identifier MARK_SLOTS = gui("buttons/mark_slots.png");
 
     private MachineGuiTextures() {}
 
