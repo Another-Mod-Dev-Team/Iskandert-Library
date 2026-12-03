@@ -47,7 +47,7 @@ public final class MachineStorage {
             switch (block.kind()) {
                 case ITEM -> {
                     boolean modules = MachineLayout.isModulesBlockId(block.id());
-                    itemHandlers.put(block.id(), new ItemStacksResourceHandler(block.size()) {
+                    itemHandlers.put(block.id(), new ResizableItemStacksResourceHandler(block.size()) {
                         @Override
                         protected void onContentsChanged(int index, ItemStack previousContents) {
                             onChanged.run();
@@ -177,9 +177,35 @@ public final class MachineStorage {
         for (var entry : fluidHandlers.entrySet()) {
             entry.getValue().deserialize(input.childOrEmpty("fluid_" + entry.getKey()));
         }
+        // Deserialize replaces stacks with NBT length — re-align to the constructor layout size.
+        alignHandlersToLayout();
         energy.deserialize(input.childOrEmpty("fe"));
         if (unknownFlux instanceof UnknownFluxStorage storage) {
             storage.deserialize(input.childOrEmpty("uf"));
+        }
+    }
+
+    /**
+     * Ensures every item/fluid/gas handler size matches its {@link SlotBlock} after NBT load or
+     * layout bumps (parallel lanes, extra tanks). Without this, truncated saves drop higher lanes.
+     */
+    public void alignHandlersToLayout() {
+        for (SlotBlock block : layout.slotBlocks()) {
+            switch (block.kind()) {
+                case ITEM -> {
+                    ItemStacksResourceHandler handler = itemHandlers.get(block.id());
+                    if (handler instanceof ResizableItemStacksResourceHandler resizable) {
+                        resizable.alignToSize(block.size());
+                    }
+                }
+                case FLUID, GAS -> {
+                    ResizableFluidStacksResourceHandler handler = fluidHandlers.get(block.id());
+                    if (handler != null) {
+                        handler.alignToSize(block.size());
+                    }
+                }
+                default -> {}
+            }
         }
     }
 }
