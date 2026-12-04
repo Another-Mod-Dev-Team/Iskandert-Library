@@ -73,6 +73,16 @@ public abstract class MachineBlockEntity extends BlockEntity {
         return true;
     }
 
+    /**
+     * Leading input indices on {@code face}'s exposed item capability for active push/pull.
+     * Default {@code -1}: callers supply the count. Override for per-face layout (INPUT / BOTH /
+     * OUTPUT views differ in size).
+     */
+    public int automationInputSlotCount(
+            @Nullable Direction face, @Nullable ResourceHandler<ItemResource> items) {
+        return -1;
+    }
+
     public MachineLayout machineLayout() {
         return layout;
     }
