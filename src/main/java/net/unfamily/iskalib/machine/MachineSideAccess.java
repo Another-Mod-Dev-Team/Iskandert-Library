@@ -25,18 +25,38 @@ public final class MachineSideAccess {
     /** Optional per-block slot lock: {@code (blockId, indexWithinBlock) -> locked}. */
     @Nullable
     private final BiPredicate<String, Integer> slotLocked;
+    /**
+     * Optional per-block insert filter: {@code (blockId, indexWithinBlock, resource) -> allowed}.
+     * Empty resources are never passed (probes stay unrestricted at this layer).
+     */
+    @Nullable
+    private final AutomationInsertFilter insertFilter;
+
+    @FunctionalInterface
+    public interface AutomationInsertFilter {
+        boolean test(String blockId, int index, ItemResource resource);
+    }
 
     public MachineSideAccess(MachineStorage storage, SideConfigMap sides) {
-        this(storage, sides, null);
+        this(storage, sides, null, null);
     }
 
     public MachineSideAccess(
             MachineStorage storage,
             SideConfigMap sides,
             @Nullable BiPredicate<String, Integer> slotLocked) {
+        this(storage, sides, slotLocked, null);
+    }
+
+    public MachineSideAccess(
+            MachineStorage storage,
+            SideConfigMap sides,
+            @Nullable BiPredicate<String, Integer> slotLocked,
+            @Nullable AutomationInsertFilter insertFilter) {
         this.storage = Objects.requireNonNull(storage, "storage");
         this.sides = Objects.requireNonNull(sides, "sides");
         this.slotLocked = slotLocked;
+        this.insertFilter = insertFilter;
     }
 
     @Nullable
@@ -137,6 +157,7 @@ public final class MachineSideAccess {
             // Role locks for automation only; BE process code uses MachineStorage raw handlers.
             ResourceHandler<ItemResource> locked = RoleLockedResourceHandler.forAutomation(handler, block.role());
             locked = applyIndexLocks(locked, block.id());
+            locked = applyInsertFilter(locked, block.id());
             if (limit < locked.size()) {
                 locked = RangedResourceHandler.of(locked, 0, limit);
             }
@@ -181,5 +202,14 @@ public final class MachineSideAccess {
             return handler;
         }
         return IndexLockedResourceHandler.wrap(handler, index -> slotLocked.test(blockId, index));
+    }
+
+    private ResourceHandler<ItemResource> applyInsertFilter(
+            ResourceHandler<ItemResource> handler, String blockId) {
+        if (insertFilter == null) {
+            return handler;
+        }
+        return InsertFilterResourceHandler.wrap(
+                handler, (index, resource) -> insertFilter.test(blockId, index, resource));
     }
 }

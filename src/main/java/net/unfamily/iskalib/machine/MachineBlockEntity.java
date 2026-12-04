@@ -46,7 +46,8 @@ public abstract class MachineBlockEntity extends BlockEntity {
         super(type, pos, state);
         this.layout = Objects.requireNonNull(layout, "layout");
         this.storage = new MachineStorage(layout, this::setChanged, this::refreshModuleDerivedState);
-        this.sideAccess = new MachineSideAccess(storage, sideConfigs, this::isAutomationSlotLocked);
+        this.sideAccess = new MachineSideAccess(
+                storage, sideConfigs, this::isAutomationSlotLocked, this::isAutomationInsertAllowed);
     }
 
     /**
@@ -61,6 +62,15 @@ public abstract class MachineBlockEntity extends BlockEntity {
      */
     protected boolean isAutomationSlotLocked(String blockId, int index) {
         return false;
+    }
+
+    /**
+     * Optional per-index insert filter for automation ({@code blockId}, index within that block,
+     * non-empty {@link ItemResource}). Default: allow all. Used for Mark Input / electrode-only
+     * slots so hoppers see capacity 0 when rejected.
+     */
+    protected boolean isAutomationInsertAllowed(String blockId, int index, ItemResource resource) {
+        return true;
     }
 
     public MachineLayout machineLayout() {
