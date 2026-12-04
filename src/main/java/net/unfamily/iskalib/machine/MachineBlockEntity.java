@@ -45,7 +45,7 @@ public abstract class MachineBlockEntity extends BlockEntity {
     protected MachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state, MachineLayout layout) {
         super(type, pos, state);
         this.layout = Objects.requireNonNull(layout, "layout");
-        this.storage = new MachineStorage(layout, this::setChanged, this::refreshModuleDerivedState);
+        this.storage = new MachineStorage(layout, this::onMachineStorageChanged, this::refreshModuleDerivedState);
         this.sideAccess = new MachineSideAccess(
                 storage, sideConfigs, this::isAutomationSlotLocked, this::isAutomationInsertAllowed);
     }
@@ -55,6 +55,21 @@ public abstract class MachineBlockEntity extends BlockEntity {
      * Mods override to re-apply module bonuses (energy / fluid / gas / UF capacity, etc.).
      */
     protected void refreshModuleDerivedState() {}
+
+    /**
+     * Item / fluid / energy storage mutated (insert, extract, or {@code set}). Always marks the BE
+     * dirty; override {@link #onMachineInventoryChanged()} for open-menu cache invalidation, etc.
+     */
+    protected void onMachineStorageChanged() {
+        setChanged();
+        onMachineInventoryChanged();
+    }
+
+    /**
+     * Hook after {@link #onMachineStorageChanged()}. Default no-op. AI machines clear open
+     * {@code StackCopySlot} caches here so pipe inserts cannot be wiped by a stale slot writeback.
+     */
+    protected void onMachineInventoryChanged() {}
 
     /**
      * Optional per-index slot lock for automation capabilities ({@code blockId}, absolute index
