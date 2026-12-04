@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiPredicate;
+import java.util.function.ToIntFunction;
 import net.minecraft.core.Direction;
 import net.neoforged.neoforge.transfer.CombinedResourceHandler;
 import net.neoforged.neoforge.transfer.RangedResourceHandler;
@@ -70,8 +71,23 @@ public final class MachineSideAccess {
      */
     @Nullable
     public ResourceHandler<ItemResource> items(@Nullable Direction side, int maxSlotsPerBlock) {
+        int limit = Math.max(0, maxSlotsPerBlock);
+        return items(side, blockId -> limit);
+    }
+
+    /**
+     * Item capability for a face with a per-slot-block index cap (e.g. active parallel lanes ×
+     * slots-per-lane for {@code item_input} / {@code item_output}, unlimited for shared blocks).
+     *
+     * @param maxSlotsByBlockId returns max indices for that block id; {@code <= 0} skips the block;
+     *     {@link Integer#MAX_VALUE} leaves it untrimmed
+     */
+    @Nullable
+    public ResourceHandler<ItemResource> items(
+            @Nullable Direction side, ToIntFunction<String> maxSlotsByBlockId) {
+        Objects.requireNonNull(maxSlotsByBlockId, "maxSlotsByBlockId");
         if (side == null) {
-            return combineItems(storage.layout().itemBlocksForAutomation(), maxSlotsPerBlock);
+            return combineItems(storage.layout().itemBlocksForAutomation(), maxSlotsByBlockId);
         }
         SideFaceConfig cfg = sides.get(side);
         if (cfg.isLocked()) {
@@ -81,7 +97,7 @@ public final class MachineSideAccess {
         if (blocks.isEmpty()) {
             return null;
         }
-        return combineItems(blocks, maxSlotsPerBlock);
+        return combineItems(blocks, maxSlotsByBlockId);
     }
 
     @Nullable
@@ -146,12 +162,16 @@ public final class MachineSideAccess {
     }
 
     @Nullable
-    private ResourceHandler<ItemResource> combineItems(List<SlotBlock> blocks, int maxSlotsPerBlock) {
+    private ResourceHandler<ItemResource> combineItems(
+            List<SlotBlock> blocks, ToIntFunction<String> maxSlotsByBlockId) {
         List<ResourceHandler<ItemResource>> handlers = new ArrayList<>();
-        int limit = Math.max(0, maxSlotsPerBlock);
         for (SlotBlock block : blocks) {
+            int limit = maxSlotsByBlockId.applyAsInt(block.id());
+            if (limit <= 0) {
+                continue;
+            }
             var handler = storage.itemHandler(block.id());
-            if (handler == null || handler.size() <= 0 || limit == 0) {
+            if (handler == null || handler.size() <= 0) {
                 continue;
             }
             // Role locks for automation only; BE process code uses MachineStorage raw handlers.
