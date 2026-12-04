@@ -134,27 +134,51 @@ public final class MachineStorage {
     }
 
     /**
-     * Sets live capacities to layout base + additive bonuses (e.g. from modules).
-     * Clamps stored energy / UF when capacity shrinks. Fluid amount stays; capacity only grows/shrinks the limit.
+     * Sets live capacities from layout base with additive then multiplicative module bonuses:
+     * {@code (base + inc) * mult}. Fluid amount stays; capacity only changes the limit.
      */
     public void applyCapacityBonuses(long energyBonus, int fluidBonusMb, int gasBonusMb, long ufBonus) {
-        long energyCap = Math.max(0L, layout.energyCapacity() + Math.max(0L, energyBonus));
+        applyCapacityBonuses(energyBonus, fluidBonusMb, gasBonusMb, ufBonus, 1.0, 1.0, 1.0, 1.0);
+    }
+
+    /**
+     * Like {@link #applyCapacityBonuses(long, int, int, long)} with per-kind multipliers
+     * (product across modules; {@code 1.0} = unchanged). Formula: {@code (base + inc) * mult}.
+     */
+    public void applyCapacityBonuses(
+            long energyInc,
+            int fluidIncMb,
+            int gasIncMb,
+            long ufInc,
+            double energyMult,
+            double fluidMult,
+            double gasMult,
+            double ufMult) {
+        long energyCap = scaleCap(layout.energyCapacity() + Math.max(0L, energyInc), energyMult);
         energy.setCapacity((int) Math.min(Integer.MAX_VALUE, energyCap));
 
         for (var entry : fluidHandlers.entrySet()) {
             String id = entry.getKey();
             int base = baseFluidCapacities.getOrDefault(id, 0);
             SlotResourceKind kind = fluidKinds.getOrDefault(id, SlotResourceKind.FLUID);
-            int bonus = kind == SlotResourceKind.GAS ? Math.max(0, gasBonusMb) : Math.max(0, fluidBonusMb);
-            long cap = Math.max(0L, (long) base + bonus);
+            boolean gas = kind == SlotResourceKind.GAS;
+            int inc = gas ? Math.max(0, gasIncMb) : Math.max(0, fluidIncMb);
+            double mult = gas ? gasMult : fluidMult;
+            long cap = scaleCap((long) base + inc, mult);
             entry.getValue().setCapacity((int) Math.min(Integer.MAX_VALUE, cap));
         }
 
         if (unknownFlux instanceof UnknownFluxStorage storage) {
             long base = layout.unknownFluxCapacity();
-            long cap = Math.max(0L, base + Math.max(0L, ufBonus));
+            long cap = scaleCap(base + Math.max(0L, ufInc), ufMult);
             storage.resize(cap, cap, cap);
         }
+    }
+
+    private static long scaleCap(long afterInc, double mult) {
+        double m = (!(mult > 0.0) || Double.isNaN(mult)) ? 1.0 : mult;
+        long scaled = Math.round(Math.max(0L, afterInc) * m);
+        return Math.max(0L, scaled);
     }
 
     public void save(ValueOutput output) {
