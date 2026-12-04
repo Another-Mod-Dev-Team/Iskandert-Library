@@ -41,7 +41,21 @@ public final class RoleLockedResourceHandler<T extends Resource> extends Delegat
 
     @Override
     public boolean isValid(int index, T resource) {
+        // Empty resource is a capacity/probe query — keep true so getCapacityAsLong estimates work.
+        if (resource == null || resource.isEmpty()) {
+            return true;
+        }
         return allowInsert && super.isValid(index, resource);
+    }
+
+    @Override
+    public long getCapacityAsLong(int index, T resource) {
+        // Leaf StacksResourceHandler only checks its own isValid; without this, OUTPUT / filtered
+        // slots still advertise free space and extract-first pipes can void on failed insert.
+        if (resource != null && !resource.isEmpty() && !allowInsert) {
+            return 0L;
+        }
+        return super.getCapacityAsLong(index, resource);
     }
 
     @Override

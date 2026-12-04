@@ -32,7 +32,20 @@ public final class IndexLockedResourceHandler<T extends Resource> extends Delega
 
     @Override
     public boolean isValid(int index, T resource) {
-        return !isLocked(index) && super.isValid(index, resource);
+        if (isLocked(index)) {
+            // Empty probes stay valid; non-empty inserts are rejected.
+            return resource == null || resource.isEmpty();
+        }
+        return super.isValid(index, resource);
+    }
+
+    @Override
+    public long getCapacityAsLong(int index, T resource) {
+        // Must not advertise free space on locked indices (hoppers/pipes trust capacity).
+        if (isLocked(index)) {
+            return 0L;
+        }
+        return super.getCapacityAsLong(index, resource);
     }
 
     @Override
