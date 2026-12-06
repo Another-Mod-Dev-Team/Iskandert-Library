@@ -75,6 +75,12 @@ public final class MachineGuiTextures {
     public static final Identifier ROUND_PROGRESS_EMPTY = gui("progress/round_progess_empty.png");
     public static final Identifier ROUND_PROGRESS_FILLED = gui("progress/round_progess_filled.png");
 
+    /**
+     * Fluid injector cone progress (18×18). Filename keeps workspace {@code progess} spelling.
+     */
+    public static final Identifier CONE_PROGRESS_EMPTY = gui("progress/cone_progess_empty.png");
+    public static final Identifier CONE_PROGRESS_FILLED = gui("progress/cone_progess_filled.png");
+
     // --- buttons ---
     public static final Identifier PUSH = gui("buttons/push.png");
     public static final Identifier PULL = gui("buttons/pull.png");
