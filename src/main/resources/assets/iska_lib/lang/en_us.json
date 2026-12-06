@@ -71,5 +71,15 @@
   "item.iska_lib.half_sound": "Half Sound",
   "subtitles.iska_lib.crusher_work": "Machine crushes",
   "subtitles.iska_lib.induction_machines": "Induction hums",
-  "subtitles.iska_lib.press_work": "Press strikes"
+  "subtitles.iska_lib.press_work": "Press strikes",
+  "gui.iska_lib.power.rf": "RF",
+  "gui.iska_lib.power.fe": "FE",
+  "gui.iska_lib.power.uf": "UF",
+  "gui.iska_lib.state.input": "Input",
+  "gui.iska_lib.state.input_all": "Input (all)",
+  "gui.iska_lib.state.output": "Output",
+  "gui.iska_lib.state.output_all": "Output (all)",
+  "gui.iska_lib.state.both": "Input/Output",
+  "gui.iska_lib.state.both_all": "Input/Output (all)",
+  "gui.iska_lib.state.both_all_io": "Input/Output (all I/O)"
 }

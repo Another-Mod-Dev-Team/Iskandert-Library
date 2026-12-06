@@ -1,0 +1,80 @@
+package net.unfamily.iskalib.machine.lock;
+
+import java.util.Objects;
+import java.util.function.BiPredicate;
+import java.util.function.IntPredicate;
+import net.neoforged.neoforge.transfer.DelegatingResourceHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.TransactionContext;
+
+/** Rejects automation inserts into fluid indices when the resource fails the mark predicate. */
+public final class MarkedFluidFilterHandler extends DelegatingResourceHandler<FluidResource> {
+    private final IntPredicate inputIndex;
+    private final BiPredicate<Integer, FluidResource> accepts;
+
+    public MarkedFluidFilterHandler(
+            ResourceHandler<FluidResource> delegate,
+            IntPredicate inputIndex,
+            BiPredicate<Integer, FluidResource> accepts) {
+        super(delegate);
+        this.inputIndex = Objects.requireNonNull(inputIndex, "inputIndex");
+        this.accepts = Objects.requireNonNull(accepts, "accepts");
+    }
+
+    public static ResourceHandler<FluidResource> wrap(
+            ResourceHandler<FluidResource> delegate,
+            IntPredicate inputIndex,
+            BiPredicate<Integer, FluidResource> accepts) {
+        if (delegate == null || inputIndex == null || accepts == null) {
+            return delegate;
+        }
+        return new MarkedFluidFilterHandler(delegate, inputIndex, accepts);
+    }
+
+    private boolean allows(int index, FluidResource resource) {
+        if (!inputIndex.test(index)) {
+            return true;
+        }
+        if (resource == null || resource.isEmpty()) {
+            return false;
+        }
+        return accepts.test(index, resource);
+    }
+
+    @Override
+    public boolean isValid(int index, FluidResource resource) {
+        return allows(index, resource) && super.isValid(index, resource);
+    }
+
+    @Override
+    public long getCapacityAsLong(int index, FluidResource resource) {
+        if (resource != null && !resource.isEmpty() && !allows(index, resource)) {
+            return 0L;
+        }
+        return super.getCapacityAsLong(index, resource);
+    }
+
+    @Override
+    public int insert(int index, FluidResource resource, int amount, TransactionContext transaction) {
+        if (!allows(index, resource)) {
+            return 0;
+        }
+        return super.insert(index, resource, amount, transaction);
+    }
+
+    @Override
+    public int insert(FluidResource resource, int amount, TransactionContext transaction) {
+        int inserted = 0;
+        int left = amount;
+        for (int i = 0; i < size() && left > 0; i++) {
+            if (!allows(i, resource)) {
+                continue;
+            }
+            int got = super.insert(i, resource, left, transaction);
+            inserted += got;
+            left -= got;
+        }
+        return inserted;
+    }
+}

@@ -71,5 +71,15 @@
   "item.iska_lib.half_sound": "Suono a metà",
   "subtitles.iska_lib.crusher_work": "Macchina che frantuma",
   "subtitles.iska_lib.induction_machines": "Ronzio a induzione",
-  "subtitles.iska_lib.press_work": "Pressa che colpisce"
+  "subtitles.iska_lib.press_work": "Pressa che colpisce",
+  "gui.iska_lib.power.rf": "RF",
+  "gui.iska_lib.power.fe": "FE",
+  "gui.iska_lib.power.uf": "UF",
+  "gui.iska_lib.state.input": "Ingresso",
+  "gui.iska_lib.state.input_all": "Ingresso (tutti)",
+  "gui.iska_lib.state.output": "Uscita",
+  "gui.iska_lib.state.output_all": "Uscita (tutti)",
+  "gui.iska_lib.state.both": "Ingresso/Uscita",
+  "gui.iska_lib.state.both_all": "Ingresso/Uscita (tutti)",
+  "gui.iska_lib.state.both_all_io": "Ingresso/Uscita (tutto I/O)"
 }

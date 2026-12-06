@@ -1,5 +1,6 @@
 package net.unfamily.iskalib.machine;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -16,6 +17,8 @@ import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import net.unfamily.iskalib.flux.IUnknownFluxStorage;
+import net.unfamily.iskalib.machine.power.MachinePowerChannel;
+import net.unfamily.iskalib.machine.power.PowerChannelFactory;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -195,6 +198,13 @@ public abstract class MachineBlockEntity extends BlockEntity {
     @Nullable
     public IUnknownFluxStorage unknownFluxStorage() {
         return storage.unknownFlux();
+    }
+
+    /**
+     * Live power channels from layout specs (FE / UF / tank mB). Empty when the layout declares none.
+     */
+    public List<MachinePowerChannel> powerChannels() {
+        return PowerChannelFactory.create(storage, layout.powerChannels());
     }
 
     /** Logical front for vertical models ({@link Direction#UP}). */

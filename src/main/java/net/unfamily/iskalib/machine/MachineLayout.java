@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import net.unfamily.iskalib.machine.power.PowerChannelSpec;
+import net.unfamily.iskalib.machine.power.PowerDisplayNames;
 
 /**
  * Immutable description of a machine's slot-blocks and energy buffer.
@@ -29,6 +31,7 @@ public final class MachineLayout {
     private final boolean generatorFixedEnergyOutput;
     private final boolean unknownFluxEnabled;
     private final long unknownFluxCapacity;
+    private final List<PowerChannelSpec> powerChannels;
 
     private MachineLayout(Builder builder) {
         this.slotBlocks = Map.copyOf(builder.slotBlocks);
@@ -38,6 +41,7 @@ public final class MachineLayout {
         this.generatorFixedEnergyOutput = builder.generatorFixedEnergyOutput;
         this.unknownFluxEnabled = builder.unknownFluxEnabled;
         this.unknownFluxCapacity = builder.unknownFluxCapacity;
+        this.powerChannels = List.copyOf(builder.powerChannels);
     }
 
     public List<SlotBlock> slotBlocks() {
@@ -110,6 +114,11 @@ public final class MachineLayout {
         return unknownFluxCapacity;
     }
 
+    /** Ordered power channels (FE / UF / tank-as-power). May be empty. */
+    public List<PowerChannelSpec> powerChannels() {
+        return powerChannels;
+    }
+
     public static boolean isModulesBlockId(String id) {
         return MODULES_BLOCK_ID.equals(id);
     }
@@ -139,6 +148,8 @@ public final class MachineLayout {
         private boolean unknownFluxEnabled;
         private long unknownFluxCapacity;
         private boolean modulesConfigured;
+        private final List<PowerChannelSpec> powerChannels = new ArrayList<>();
+        private boolean powerChannelsExplicit;
 
         public Builder addSlotBlock(SlotBlock block) {
             Objects.requireNonNull(block, "block");
@@ -181,9 +192,40 @@ public final class MachineLayout {
             return this;
         }
 
+        /** Append a power channel (repeatable). FE/UF/tank-as-power. */
+        public Builder power(PowerChannelSpec spec) {
+            Objects.requireNonNull(spec, "spec");
+            this.powerChannelsExplicit = true;
+            this.powerChannels.add(spec);
+            return this;
+        }
+
         public MachineLayout build() {
             if (!modulesConfigured) {
                 addSlotBlock(createModulesBlock(DEFAULT_MODULE_SLOTS));
+            }
+            if (!powerChannelsExplicit) {
+                if (energyCapacity > 0L) {
+                    boolean canIn = energyMaxInsert > 0L;
+                    boolean canOut = energyMaxExtract > 0L;
+                    powerChannels.add(PowerChannelSpec.fe(canIn, canOut));
+                }
+                if (unknownFluxEnabled && unknownFluxCapacity > 0L) {
+                    powerChannels.add(PowerChannelSpec.uf(true, true));
+                }
+            } else {
+                // Ensure FE/UF storage flags stay consistent with explicit channels.
+                for (PowerChannelSpec spec : powerChannels) {
+                    if (PowerDisplayNames.FE_CHANNEL_ID.equals(spec.id()) && energyCapacity <= 0L) {
+                        // Keep zero capacity; channel factory will skip null energy.
+                    }
+                    if (PowerDisplayNames.UF_CHANNEL_ID.equals(spec.id()) && !unknownFluxEnabled) {
+                        unknownFluxEnabled = true;
+                        if (unknownFluxCapacity <= 0L) {
+                            unknownFluxCapacity = 1L;
+                        }
+                    }
+                }
             }
             return new MachineLayout(this);
         }

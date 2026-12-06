@@ -35,6 +35,7 @@ public class IskaLib {
         net.unfamily.iskalib.flux.IskaLibParticles.register(modEventBus);
         // Bind GUI icon holders onto library BLOCKS/ITEMS before those registers attach to the bus.
         net.unfamily.iskalib.client.gui.MachineGuiIcons.init();
+        net.unfamily.iskalib.machine.port.PortColorRegistry.registerDefaults();
         net.unfamily.iskalib.sound.MachineSounds.register(modEventBus);
         IskaLibGases.initLibrary(modEventBus);
         IskaLibLiquids.initLibrary(modEventBus);
