@@ -18,6 +18,7 @@ public record LiquidTypeProperties(
         boolean canConvertToSource,
         boolean supportsBoating,
         boolean canHydrate,
+        boolean isWaterLike,
         @Nullable PathType pathType,
         @Nullable PathType adjacentPathType,
         Rarity rarity,
@@ -25,17 +26,21 @@ public record LiquidTypeProperties(
         int temperature,
         int viscosity
 ) {
-    /** NeoForge {@link FluidType.Properties} defaults. */
+    /**
+     * Water-like NeoForge defaults for custom fluids on 26+: {@code isWaterLike} so LivingEntity
+     * travel does not freeze when {@link FluidType#move} is not overridden.
+     */
     public static final LiquidTypeProperties DEFAULT = new LiquidTypeProperties(
             0.014D,
             true,
             true,
             true,
             0.5F,
+            true,
             false,
             false,
             false,
-            false,
+            true,
             PathType.WATER,
             PathType.WATER_BORDER,
             Rarity.COMMON,
@@ -46,16 +51,17 @@ public record LiquidTypeProperties(
     /**
      * Molten metal convention: hot (lava-like burn via {@link DimensionTickLiquidBlock}),
      * moderately viscous (not glue), not swimmable. Temperature {@code >=} {@link #MOLTEN_BURN_TEMPERATURE}
-     * triggers ignite + lava hurt on contact.
+     * with {@link PathType#LAVA} triggers ignite + lava hurt on contact.
      */
     public static final int MOLTEN_BURN_TEMPERATURE = 1000;
 
     public static final LiquidTypeProperties MOLTEN = new LiquidTypeProperties(
-            0.007D,
+            0.014D,
             true,
             false,
             false,
             DEFAULT.fallDistanceModifier,
+            false,
             false,
             false,
             false,
@@ -65,7 +71,7 @@ public record LiquidTypeProperties(
             DEFAULT.rarity,
             3000,
             1300,
-            3000);
+            6000);
 
     /** Colossal gelid breezium: cold water-like movement. */
     public static final LiquidTypeProperties COLD_WATER_LIKE = new LiquidTypeProperties(
@@ -78,6 +84,7 @@ public record LiquidTypeProperties(
             false,
             DEFAULT.supportsBoating,
             DEFAULT.canHydrate,
+            true,
             DEFAULT.pathType,
             DEFAULT.adjacentPathType,
             DEFAULT.rarity,
@@ -94,61 +101,78 @@ public record LiquidTypeProperties(
     public LiquidTypeProperties withLoggableDefaults() {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, true,
-                canConvertToSource, true, true, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, true, true, true, pathType, adjacentPathType, rarity, density, temperature,
+                viscosity);
     }
 
     public LiquidTypeProperties withCanConvertToSource(boolean value) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
-                value, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                value, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity, density,
+                temperature, viscosity);
     }
 
     public LiquidTypeProperties withSupportsBoating(boolean value) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
-                canConvertToSource, value, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, value, canHydrate, isWaterLike, pathType, adjacentPathType, rarity, density,
+                temperature, viscosity);
     }
 
     public LiquidTypeProperties withCanHydrate(boolean value) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
-                canConvertToSource, supportsBoating, value, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, value, isWaterLike, pathType, adjacentPathType, rarity, density,
+                temperature, viscosity);
+    }
+
+    public LiquidTypeProperties withIsWaterLike(boolean value) {
+        return new LiquidTypeProperties(
+                motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
+                canConvertToSource, supportsBoating, canHydrate, value, pathType, adjacentPathType, rarity, density,
+                temperature, viscosity);
     }
 
     public LiquidTypeProperties withTemperature(int temperature) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
-                canConvertToSource, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity,
+                density, temperature, viscosity);
     }
 
     public LiquidTypeProperties withViscosity(int viscosity) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
-                canConvertToSource, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity,
+                density, temperature, viscosity);
     }
 
     public LiquidTypeProperties withDensity(int density) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, canExtinguish,
-                canConvertToSource, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity,
+                density, temperature, viscosity);
     }
 
     public LiquidTypeProperties withCanSwim(boolean value) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, value, canDrown, fallDistanceModifier, canExtinguish,
-                canConvertToSource, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity,
+                density, temperature, viscosity);
     }
 
     public LiquidTypeProperties withCanDrown(boolean value) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, value, fallDistanceModifier, canExtinguish,
-                canConvertToSource, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity,
+                density, temperature, viscosity);
     }
 
     public LiquidTypeProperties withCanExtinguish(boolean value) {
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier, value,
-                canConvertToSource, supportsBoating, canHydrate, pathType, adjacentPathType, rarity, density, temperature, viscosity);
+                canConvertToSource, supportsBoating, canHydrate, isWaterLike, pathType, adjacentPathType, rarity,
+                density, temperature, viscosity);
     }
 
     FluidType.Properties build(String descriptionId, int lightLevel, LiquidSoundSet sounds) {
@@ -164,6 +188,7 @@ public record LiquidTypeProperties(
                 .canConvertToSource(canConvertToSource)
                 .supportsBoating(supportsBoating)
                 .canHydrate(canHydrate)
+                .isWaterLike(isWaterLike)
                 .density(density)
                 .temperature(temperature)
                 .viscosity(viscosity)

@@ -19,7 +19,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -48,8 +50,8 @@ public class DimensionTickLiquidBlock extends LiquidBlock {
     }
 
     /**
-     * Hot molten fluids (temperature {@code >=} {@link LiquidTypeProperties#MOLTEN_BURN_TEMPERATURE})
-     * ignite and apply lava-like damage, same contact contract as lava cauldrons.
+     * Molten fluids ({@link PathType#LAVA} and temperature {@code >=}
+     * {@link LiquidTypeProperties#MOLTEN_BURN_TEMPERATURE}) ignite and apply lava-like damage.
      */
     @Override
     protected void entityInside(
@@ -61,11 +63,14 @@ public class DimensionTickLiquidBlock extends LiquidBlock {
             boolean isPrecise
     ) {
         FluidState fluidState = state.getFluidState();
-        if (!fluidState.isEmpty()
-                && fluidState.getFluidType().getTemperature() >= LiquidTypeProperties.MOLTEN_BURN_TEMPERATURE) {
-            effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
-            effectApplier.apply(InsideBlockEffectType.LAVA_IGNITE);
-            effectApplier.runAfter(InsideBlockEffectType.LAVA_IGNITE, Entity::lavaHurt);
+        if (!fluidState.isEmpty()) {
+            FluidType type = fluidState.getFluidType();
+            if (type.getBlockPathType(fluidState, level, pos, null, false) == PathType.LAVA
+                    && type.getTemperature() >= LiquidTypeProperties.MOLTEN_BURN_TEMPERATURE) {
+                effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
+                effectApplier.apply(InsideBlockEffectType.LAVA_IGNITE);
+                effectApplier.runAfter(InsideBlockEffectType.LAVA_IGNITE, Entity::lavaHurt);
+            }
         }
         super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
     }

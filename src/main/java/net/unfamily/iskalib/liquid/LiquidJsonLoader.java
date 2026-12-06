@@ -312,12 +312,13 @@ public final class LiquidJsonLoader {
                 : base.canConvertToSource();
         boolean supportsBoating = obj.has("supports_boating") ? obj.get("supports_boating").getAsBoolean() : base.supportsBoating();
         boolean canHydrate = obj.has("can_hydrate") ? obj.get("can_hydrate").getAsBoolean() : base.canHydrate();
+        boolean isWaterLike = obj.has("is_water_like") ? obj.get("is_water_like").getAsBoolean() : base.isWaterLike();
         int density = obj.has("density") ? obj.get("density").getAsInt() : base.density();
         int temperature = obj.has("temperature") ? obj.get("temperature").getAsInt() : base.temperature();
         int viscosity = obj.has("viscosity") ? obj.get("viscosity").getAsInt() : base.viscosity();
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier,
-                canExtinguish, canConvertToSource, supportsBoating, canHydrate,
+                canExtinguish, canConvertToSource, supportsBoating, canHydrate, isWaterLike,
                 base.pathType(), base.adjacentPathType(), base.rarity(),
                 density, temperature, viscosity);
     }
