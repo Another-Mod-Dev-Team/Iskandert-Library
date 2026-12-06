@@ -3,6 +3,7 @@ package net.unfamily.iskalib.machine;
 import net.minecraft.core.NonNullList;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.TransferPreconditions;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
 
 /**
@@ -17,9 +18,25 @@ public class ResizableFluidStacksResourceHandler extends FluidStacksResourceHand
         super(size, capacity);
     }
 
+    /**
+     * Updates per-tank capacity. When shrinking below current amount, excess fluid is destroyed
+     * (same policy as {@link ResizableEnergyHandler#setCapacity(int)} for FE).
+     */
     public void setCapacity(int newCapacity) {
         TransferPreconditions.checkNonNegative(newCapacity);
         this.capacity = newCapacity;
+        for (int i = 0; i < size(); i++) {
+            FluidResource resource = getResource(i);
+            int amount = getAmountAsInt(i);
+            if (resource.isEmpty() || amount <= newCapacity) {
+                continue;
+            }
+            if (newCapacity <= 0) {
+                set(i, FluidResource.EMPTY, 0);
+            } else {
+                set(i, resource, newCapacity);
+            }
+        }
     }
 
     public int capacity() {

@@ -135,7 +135,9 @@ public final class MachineStorage {
 
     /**
      * Sets live capacities from layout base with additive then multiplicative module bonuses:
-     * {@code (base + inc) * mult}. Fluid amount stays; capacity only changes the limit.
+     * {@code (base + inc) * mult}. Shrinking below current fill destroys excess fluid / energy
+     * (see {@link ResizableFluidStacksResourceHandler#setCapacity} /
+     * {@link ResizableEnergyHandler#setCapacity}).
      */
     public void applyCapacityBonuses(long energyBonus, int fluidBonusMb, int gasBonusMb, long ufBonus) {
         applyCapacityBonuses(energyBonus, fluidBonusMb, gasBonusMb, ufBonus, 1.0, 1.0, 1.0, 1.0);
