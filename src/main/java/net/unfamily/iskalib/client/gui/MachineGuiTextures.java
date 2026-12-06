@@ -96,6 +96,8 @@ public final class MachineGuiTextures {
     public static final Identifier UNMARK_SLOTS = gui("buttons/unmark_slots.png");
     /** Eject locked / mark-mismatch stacks from machine slots. */
     public static final Identifier EJECT = gui("buttons/eject.png");
+    /** Fluid Injector precise-injection mode button icon. */
+    public static final Identifier PREC_INJECTOR = gui("buttons/prec_injector.png");
 
     private MachineGuiTextures() {}
 
