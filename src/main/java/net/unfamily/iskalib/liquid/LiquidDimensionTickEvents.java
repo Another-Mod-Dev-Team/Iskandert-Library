@@ -91,7 +91,7 @@ public final class LiquidDimensionTickEvents {
                 continue;
             }
             ResourceLocation fluidId = resolveSourceFluidId(state);
-            if (fluidId == null || !fluidId.equals(tracked.fluidId())) {
+            if (fluidId == null || isVanillaWaterOrLava(fluidId) || !fluidId.equals(tracked.fluidId())) {
                 it.remove();
                 continue;
             }
@@ -119,7 +119,7 @@ public final class LiquidDimensionTickEvents {
             return;
         }
         ResourceLocation fluidId = resolveSourceFluidId(state);
-        if (fluidId == null) {
+        if (fluidId == null || isVanillaWaterOrLava(fluidId)) {
             return;
         }
         DimensionTickTransform match = findMatch(fluidId, level.dimension().location());
@@ -142,6 +142,18 @@ public final class LiquidDimensionTickEvents {
             fluid = flowing.getSource();
         }
         return BuiltInRegistries.FLUID.getKey(fluid);
+    }
+
+    /** Never apply datapack dimension-tick overlays to vanilla water/lava via this bus. */
+    private static boolean isVanillaWaterOrLava(ResourceLocation fluidId) {
+        if (!"minecraft".equals(fluidId.getNamespace())) {
+            return false;
+        }
+        String path = fluidId.getPath();
+        return "water".equals(path)
+                || "flowing_water".equals(path)
+                || "lava".equals(path)
+                || "flowing_lava".equals(path);
     }
 
     @Nullable

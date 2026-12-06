@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -15,7 +16,10 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -41,6 +45,27 @@ public class DimensionTickLiquidBlock extends LiquidBlock {
 
     public ResourceLocation sourceFluidId() {
         return sourceFluidId;
+    }
+
+    /**
+     * Molten fluids ({@link PathType#LAVA} and temperature {@code >=}
+     * {@link LiquidTypeProperties#MOLTEN_BURN_TEMPERATURE}) ignite and apply lava-like damage.
+     */
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        FluidState fluidState = state.getFluidState();
+        if (!fluidState.isEmpty()) {
+            FluidType type = fluidState.getFluidType();
+            if (type.getBlockPathType(fluidState, level, pos, null, false) == PathType.LAVA
+                    && type.getTemperature() >= LiquidTypeProperties.MOLTEN_BURN_TEMPERATURE) {
+                entity.setRemainingFireTicks(entity.getRemainingFireTicks() + 1);
+                if (entity.getRemainingFireTicks() == 0) {
+                    entity.igniteForSeconds(8.0F);
+                }
+                entity.hurt(level.damageSources().lava(), 4.0F);
+            }
+        }
+        super.entityInside(state, level, pos, entity);
     }
 
     @Override

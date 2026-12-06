@@ -315,11 +315,14 @@ public final class LiquidJsonLoader {
         int density = obj.has("density") ? obj.get("density").getAsInt() : base.density();
         int temperature = obj.has("temperature") ? obj.get("temperature").getAsInt() : base.temperature();
         int viscosity = obj.has("viscosity") ? obj.get("viscosity").getAsInt() : base.viscosity();
+        boolean fullWaterTravel = obj.has("full_water_travel")
+                ? obj.get("full_water_travel").getAsBoolean()
+                : base.fullWaterTravel();
         return new LiquidTypeProperties(
                 motionScale, canPushEntity, canSwim, canDrown, fallDistanceModifier,
                 canExtinguish, canConvertToSource, supportsBoating, canHydrate,
                 base.pathType(), base.adjacentPathType(), base.rarity(),
-                density, temperature, viscosity);
+                density, temperature, viscosity, fullWaterTravel);
     }
 
     private static FlowingFluidProperties applyFlowSubset(FlowingFluidProperties base, JsonObject obj) {
