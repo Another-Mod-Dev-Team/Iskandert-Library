@@ -65,11 +65,15 @@ public class DimensionTickLiquidBlock extends LiquidBlock {
         FluidState fluidState = state.getFluidState();
         if (!fluidState.isEmpty()) {
             FluidType type = fluidState.getFluidType();
-            if (type.getBlockPathType(fluidState, level, pos, null, false) == PathType.LAVA
+            PathType path = type.getBlockPathType(fluidState, level, pos, null, false);
+            if (path == PathType.LAVA
                     && type.getTemperature() >= LiquidTypeProperties.MOLTEN_BURN_TEMPERATURE) {
                 effectApplier.apply(InsideBlockEffectType.CLEAR_FREEZE);
                 effectApplier.apply(InsideBlockEffectType.LAVA_IGNITE);
                 effectApplier.runAfter(InsideBlockEffectType.LAVA_IGNITE, Entity::lavaHurt);
+            } else if (type.canExtinguish(entity) || type.getIsWaterLike()) {
+                // Water-like API fluids: extinguish on the block path as well as Fluid.entityInside.
+                effectApplier.apply(InsideBlockEffectType.EXTINGUISH);
             }
         }
         super.entityInside(state, level, pos, entity, effectApplier, isPrecise);

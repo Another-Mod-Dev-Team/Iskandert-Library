@@ -88,7 +88,7 @@ public final class IskaLibConfig {
             .comment("Fluids that apply sticky slowdown while an entity stands in them.")
             .defineList(
                     "sticky_fluids",
-                    List.of("#c:oil", "#c:crude_oil"),
+                    List.of("#c:oil", "#c:crude_oil", "#c:honey"),
                     obj -> obj instanceof String s && !s.isBlank());
 
     public static final ModConfigSpec.ConfigValue<List<? extends String>> CRUDE_OILS = BUILDER

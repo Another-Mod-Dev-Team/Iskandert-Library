@@ -172,7 +172,8 @@ public final class IskaLibLiquids {
                     sourceFluidId,
                     finalTypeProperties.canConvertToSource(),
                     finalTypeProperties.canHydrate(),
-                    finalTypeProperties.supportsBoating()));
+                    finalTypeProperties.supportsBoating(),
+                    finalTypeProperties.fullWaterTravel()));
 
             BaseFlowingFluid.Properties fluidProps = new BaseFlowingFluid.Properties(
                     refs.fluidType,
