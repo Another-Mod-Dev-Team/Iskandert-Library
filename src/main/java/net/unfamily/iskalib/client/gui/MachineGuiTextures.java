@@ -106,6 +106,8 @@ public final class MachineGuiTextures {
     public static final Identifier EJECT = gui("buttons/eject.png");
     /** Fluid Injector precise-injection mode button icon. */
     public static final Identifier PREC_INJECTOR = gui("buttons/prec_injector.png");
+    /** Select stonecutter output (sawmill stonecutter-mode picker open button). */
+    public static final Identifier SELECT = gui("buttons/select.png");
 
     private MachineGuiTextures() {}
 
