@@ -81,6 +81,14 @@ public final class MachineGuiTextures {
     public static final Identifier CONE_PROGRESS_EMPTY = gui("progress/cone_progess_empty.png");
     public static final Identifier CONE_PROGRESS_FILLED = gui("progress/cone_progess_filled.png");
 
+    /** Flux charger lightning-bolt progress empty silhouette (18×18). */
+    public static final Identifier CHARGING_PROGRESS_EMPTY = gui("progress/charging_progress_empty.png");
+    /**
+     * Flux charger lightning-bolt progress filled (18×18). Non-rectangular shape: render by
+     * clipping this texture horizontally left→right over the empty silhouette.
+     */
+    public static final Identifier CHARGING_PROGRESS_FILLED = gui("progress/charging_progress_filled.png");
+
     // --- buttons ---
     public static final Identifier PUSH = gui("buttons/push.png");
     public static final Identifier PULL = gui("buttons/pull.png");
