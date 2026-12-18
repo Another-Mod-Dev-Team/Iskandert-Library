@@ -10,6 +10,10 @@ import org.jetbrains.annotations.Nullable;
 /**
  * SPI for formed / parallel factory controllers. Consumer mods implement this on their BE
  * (plus any menu-provider / auto-assemble APIs they need).
+  * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public interface FactoryController {
     boolean isFormed();

@@ -12,6 +12,11 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>Block id constants are shared conventions; consumers may use additional ids via
  * {@link #isTemplateLocked(String, int)} only when registered in the switch — prefer the standard
  * ids below for cross-mod GUI.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class SlotLocks {
     public static final String BLOCK_ITEM_INPUT = "item_input";

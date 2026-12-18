@@ -8,7 +8,12 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.fluid.FluidResource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-/** Rejects automation inserts into fluid indices when the resource fails the mark predicate. */
+/** Rejects automation inserts into fluid indices when the resource fails the mark predicate. 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
+ */
 public final class MarkedFluidFilterHandler extends DelegatingResourceHandler<FluidResource> {
     private final IntPredicate inputIndex;
     private final BiPredicate<Integer, FluidResource> accepts;

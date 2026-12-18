@@ -9,6 +9,10 @@ package net.unfamily.iskalib.machine;
  *   <li>{@link #SHARED} — one independent set for every lane (e.g. foundry electrodes); never
  *       balanced, never trimmed by active lane count.
  * </ul>
+  * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public enum LaneScope {
     PER_LANE,

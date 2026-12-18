@@ -17,6 +17,11 @@ import org.jetbrains.annotations.Nullable;
  * Shared presentation rules for configured faces (GUI buttons, world port overlays, look-at HUD).
  *
  * <p>Typed sector colors/names come from {@link PortColorRegistry} (no consumer-mod hardcodes).
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class PortStyle {
     // --- Globals (Mek-style) ---

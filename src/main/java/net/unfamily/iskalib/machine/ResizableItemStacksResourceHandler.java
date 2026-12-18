@@ -10,8 +10,10 @@ import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
  * length, so without this step a machine created under a smaller layout keeps a truncated handler
  * forever (GUI / automation “lose” higher parallel lanes).
  *
- * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
- *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public class ResizableItemStacksResourceHandler extends ItemStacksResourceHandler {
     public ResizableItemStacksResourceHandler(int size) {

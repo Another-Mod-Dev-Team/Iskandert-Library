@@ -4,7 +4,12 @@ import net.minecraft.network.chat.Component;
 import net.unfamily.iskalib.flux.IUnknownFluxStorage;
 import org.jetbrains.annotations.Nullable;
 
-/** Unknown Flux–backed power channel. */
+/** Unknown Flux–backed power channel. 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
+ */
 public final class UfPowerChannel implements MachinePowerChannel {
     private final IUnknownFluxStorage storage;
     private final boolean canInsert;

@@ -16,8 +16,10 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
  *   <li>{@link SlotRole#BOTH} — no wrap
  * </ul>
  *
- * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
- *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class RoleLockedResourceHandler<T extends Resource> extends DelegatingResourceHandler<T> {
     private final boolean allowInsert;

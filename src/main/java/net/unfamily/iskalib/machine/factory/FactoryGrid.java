@@ -15,6 +15,11 @@ import net.minecraft.world.level.Level;
  *   <li>FRONT / BACK — same world left/right (BACK is not mirrored vs FRONT)</li>
  *   <li>LEFT / RIGHT — col 0 = world-leftmost, col 2 = world-rightmost</li>
  * </ul>
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class FactoryGrid {
     public static final int CELLS_PER_FACE = 9;

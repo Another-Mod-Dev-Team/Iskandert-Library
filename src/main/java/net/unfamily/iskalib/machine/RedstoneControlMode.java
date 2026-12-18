@@ -2,7 +2,11 @@ package net.unfamily.iskalib.machine;
 
 import net.minecraft.util.StringRepresentable;
 
-/** Redstone gate for machine work / ActiveTransfer. */
+/** Redstone gate for machine work / ActiveTransfer.  * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
+ */
 public enum RedstoneControlMode implements StringRepresentable {
     IGNORED("ignored"),
     HIGH("high"),

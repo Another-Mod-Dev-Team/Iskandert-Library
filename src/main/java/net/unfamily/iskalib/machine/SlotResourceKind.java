@@ -5,8 +5,10 @@ package net.unfamily.iskalib.machine;
  * {@link #GAS} uses the same NeoForge fluid transfer backing as {@link #FLUID}
  * but is targeted separately by module capacity bonuses.
  *
- * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
- *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public enum SlotResourceKind {
     ITEM,

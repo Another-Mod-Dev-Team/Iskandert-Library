@@ -8,8 +8,10 @@ import net.minecraft.world.level.block.state.BlockState;
  * Concrete smoke machine BE for compile/runtime checks: FE + item in/out + fluid + side-config stub.
  * Consumer mods register the {@link BlockEntityType}; Library does not place a world block.
  *
- * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
- *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public class SmokeMachineBlockEntity extends MachineBlockEntity {
     public SmokeMachineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

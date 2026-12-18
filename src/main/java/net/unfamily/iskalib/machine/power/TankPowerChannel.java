@@ -9,6 +9,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Power channel backed by an existing fluid/gas tank SlotBlock (mB as energy cost).
  * Does not allocate a second storage — binds the layout handler by id.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class TankPowerChannel implements MachinePowerChannel {
     private final String slotBlockId;

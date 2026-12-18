@@ -13,6 +13,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Per-template item marks for {@code item_input} (shared across parallel lanes).
  * Pattern-Crafter style: count forced to 1, match via {@link ItemStack#isSameItem}.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class InputMarks {
     /** Default capacity covers typical multi-input machines (e.g. 6). */

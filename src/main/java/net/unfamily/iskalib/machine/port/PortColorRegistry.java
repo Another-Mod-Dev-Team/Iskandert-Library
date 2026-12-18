@@ -8,6 +8,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Maps slot-block ids to typed port colors and optional display names.
  * Consumers register their sector ids at mod init; unknown ids return 0 / null.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class PortColorRegistry {
     private static final Map<String, Integer> COLORS = new ConcurrentHashMap<>();

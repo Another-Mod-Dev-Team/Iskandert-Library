@@ -32,6 +32,11 @@ import org.slf4j.LoggerFactory;
  *
  * <p>All item moves go through {@link ResourceHandlerUtil#move} so a failed insert never voids the
  * source. Callers must pass already-wrapped local handlers (slot locks + mark filters).
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class ActiveTransfer {
     private static final Logger LOGGER = LoggerFactory.getLogger(ActiveTransfer.class);

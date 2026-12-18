@@ -6,6 +6,10 @@ package net.unfamily.iskalib.machine;
  *
  * <p>GUI labels say 50% / 100%, but playback is quieter than a legacy unmuted base:
  * {@link #FULL} (GUI 100%) → 50% of that base, {@link #HALF} (GUI 50%) → 25% of that base.
+  * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public enum MachineSoundVolume {
     /** GUI "50%" — plays at 25% of the old unmuted absolute volume. */

@@ -39,6 +39,11 @@ import java.util.stream.Stream;
  * <p><strong>Fully private registry:</strong> no shared registry with
  * {@code net.unfamily.iskalib.structure}; shapes never appear in the Structure Placer machine,
  * iska_utils builder commands, or client structure sync. Reload on {@code /reload} or server start.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class FactoryShapeDefinitionLoader {
     private static final Logger LOGGER = LoggerFactory.getLogger(FactoryShapeDefinitionLoader.class);

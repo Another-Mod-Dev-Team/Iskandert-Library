@@ -29,6 +29,10 @@ import net.minecraft.world.level.Level;
  * @param minCorner front-left-bottom grid origin (FactoryGrid/FactoryAutoAssemble convention, NOT
  *                  the world-minimum corner)
  * @param facing   factory front direction (controller-relative FRONT)
+  * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public record FactoryShape(int sizeX, int sizeY, int sizeZ, BlockPos minCorner, Direction facing) {
     public FactoryShape {

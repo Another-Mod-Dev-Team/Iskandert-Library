@@ -10,6 +10,11 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 /**
  * Blocks insert/extract on individual indices when {@code locked.test(index)} is true.
  * Used for machine slot-lock overlays (distinct from {@link RoleLockedResourceHandler}).
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class IndexLockedResourceHandler<T extends Resource> extends DelegatingResourceHandler<T> {
     private final IntPredicate locked;

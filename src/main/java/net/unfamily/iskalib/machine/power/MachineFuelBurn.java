@@ -17,6 +17,11 @@ import org.jetbrains.annotations.Nullable;
  *
  * <p>Consumers own the recipe type / fuel values; this class only tracks burn timers and optional
  * energy sink.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class MachineFuelBurn {
     private int litTime;

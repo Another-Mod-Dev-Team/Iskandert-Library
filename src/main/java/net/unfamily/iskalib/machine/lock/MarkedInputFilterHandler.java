@@ -9,7 +9,12 @@ import net.neoforged.neoforge.transfer.ResourceHandler;
 import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.transaction.TransactionContext;
 
-/** Rejects automation inserts into input indices when the stack fails the mark predicate. */
+/** Rejects automation inserts into input indices when the stack fails the mark predicate. 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
+ */
 public final class MarkedInputFilterHandler extends DelegatingResourceHandler<ItemResource> {
     private final IntPredicate inputIndex;
     private final BiPredicate<Integer, ItemStack> accepts;

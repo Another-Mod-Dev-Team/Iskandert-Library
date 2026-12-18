@@ -11,6 +11,11 @@ import net.neoforged.neoforge.transfer.transaction.TransactionContext;
  * Rejects automation inserts (and advertises zero capacity) when {@code allowsInsert} is false for
  * that index + resource. Applied per slot-block in {@link MachineSideAccess} so hoppers/pipes see
  * the same validity as Pattern-Crafter-style {@code isItemValid} filters.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class InsertFilterResourceHandler extends DelegatingResourceHandler<ItemResource> {
     private final BiPredicate<Integer, ItemResource> allowsInsert;

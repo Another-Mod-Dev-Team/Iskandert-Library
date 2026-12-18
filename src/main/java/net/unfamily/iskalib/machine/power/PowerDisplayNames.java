@@ -6,6 +6,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Display-name overrides for power channels. Technical storage stays FE ({@code "fe"} id);
  * AMDT-style UI defaults to "RF" for the FE channel and can be renamed or cleared per mod.
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class PowerDisplayNames {
     public static final String FE_CHANNEL_ID = "fe";

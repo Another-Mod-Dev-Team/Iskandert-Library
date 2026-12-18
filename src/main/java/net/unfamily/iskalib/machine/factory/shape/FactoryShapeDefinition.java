@@ -48,8 +48,10 @@ import javax.annotation.Nullable;
  * {@code sizeY = pattern[0].length}, {@code sizeZ = pattern[0][0].length}. The controller char
  * marks the front-center of the middle layer — same convention as the hard-coded 3×3×3.
  *
- * @apiNote <strong>DO NOT USE from public mods yet.</strong> Incomplete machine engine — contracts
- *     may still change (breaking). Private WIP consumers only until the Library marks this ready.
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class FactoryShapeDefinition {
     private final Identifier id;

@@ -5,7 +5,12 @@ import net.neoforged.neoforge.transfer.energy.EnergyHandler;
 import net.neoforged.neoforge.transfer.transaction.Transaction;
 import org.jetbrains.annotations.Nullable;
 
-/** FE-backed power channel. UI label via {@link PowerDisplayNames}. */
+/** FE-backed power channel. UI label via {@link PowerDisplayNames}. 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
+ */
 public final class FePowerChannel implements MachinePowerChannel {
     private final EnergyHandler energy;
     private final boolean canInsert;

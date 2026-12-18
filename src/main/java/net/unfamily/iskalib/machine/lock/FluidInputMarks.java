@@ -17,6 +17,11 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Fluid mark for a machine-wide tank template (per-lane storage; mark is shared).
  * Match by fluid identity; amount is ignored for accepts().
+ 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
  */
 public final class FluidInputMarks {
     private FluidStack filter = FluidStack.EMPTY;

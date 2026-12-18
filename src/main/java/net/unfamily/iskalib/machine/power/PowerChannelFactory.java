@@ -9,7 +9,12 @@ import net.unfamily.iskalib.machine.MachineStorage;
 import net.unfamily.iskalib.machine.ResizableEnergyHandler;
 import org.jetbrains.annotations.Nullable;
 
-/** Builds live {@link MachinePowerChannel} instances from layout specs + storage. */
+/** Builds live {@link MachinePowerChannel} instances from layout specs + storage. 
+ * @apiNote <strong>BETA — machine engine 0.3.0.0.0.</strong> The machine engine is in beta:
+ *     new features are still being added. Major breaking changes are unlikely but not guaranteed
+ *     to never happen. For persisted machine data, schema migrations from previous versions are
+ *     provided on our side (machineDataVersion hook).
+ */
 public final class PowerChannelFactory {
     private PowerChannelFactory() {}
 
