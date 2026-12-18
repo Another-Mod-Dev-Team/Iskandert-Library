@@ -100,6 +100,19 @@ public final class IskaLibConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Unknown Flux API usage flags.")
+                .push("flux");
+    }
+
+    public static final ModConfigSpec.BooleanValue UNKNOWN_FLUX_ACTIVELY_USED = BUILDER
+            .comment(
+                    "Bypass: treat the Unknown Flux API as actively used even when no consumer mod",
+                    "claims it via UnknownFlux.markActivelyUsed(). Enables UF-dependent content",
+                    "(e.g. Another Dynamics unknown flux duct) without a claiming mod.")
+            .define("unknownFluxActivelyUsed", false);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Machine engine debug logging.")
                 .push("logging");
     }
@@ -117,6 +130,11 @@ public final class IskaLibConfig {
     /** Sticky fluid list safe before COMMON config is loaded. */
     public static List<? extends String> resolveStickyFluids() {
         return SPEC.isLoaded() ? STICKY_FLUIDS.get() : STICKY_FLUIDS.getDefault();
+    }
+
+    /** Unknown Flux bypass flag safe before COMMON config is loaded. */
+    public static boolean resolveUnknownFluxActivelyUsed() {
+        return SPEC.isLoaded() ? UNKNOWN_FLUX_ACTIVELY_USED.get() : UNKNOWN_FLUX_ACTIVELY_USED.getDefault();
     }
 
     /** Crude oil list safe before COMMON config is loaded. */
