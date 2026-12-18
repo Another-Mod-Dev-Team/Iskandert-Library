@@ -23,11 +23,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -196,8 +196,9 @@ public final class MarkRenderer {
             BlockPos lo = new BlockPos(x0, y0, z0);
             BlockPos hi = new BlockPos(x1, y1, z1);
             float slab = yCenteredThickness > 0.0f && y0 == y1 ? yCenteredThickness : 0.0f;
+            // ArrayList: CopyOnWriteArrayList makes bulk preview adds O(n²) and freezes large turbines.
             ownedBoxesByOwner
-                    .computeIfAbsent(owner.immutable(), k -> new CopyOnWriteArrayList<>())
+                    .computeIfAbsent(owner.immutable(), k -> new ArrayList<>())
                     .add(new MarkBoxData(lo, hi, color, expire, throughWalls, slab));
         };
         if (mc.level == null) {
