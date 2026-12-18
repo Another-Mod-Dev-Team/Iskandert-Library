@@ -128,7 +128,10 @@ public class StructureLoader {
             }
 
             StructureIOHooks.getListener().loadServerStructureDefinitions(rm, StructureLoader::ingestStructureDefinitionFromJson);
-            
+
+            // Factory shapes: private registry, separate from the structure engine entirely.
+            net.unfamily.iskalib.machine.factory.shape.FactoryShapeDefinitionLoader.reload(rm);
+
             // Scan client structures if enabled and requested
             if (includeClientStructures) {
                 scanClientStructures(forceClientStructures, player);

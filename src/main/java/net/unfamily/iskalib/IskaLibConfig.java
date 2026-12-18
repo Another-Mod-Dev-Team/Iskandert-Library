@@ -100,6 +100,16 @@ public final class IskaLibConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Machine engine debug logging.")
+                .push("logging");
+    }
+
+    public static final ModConfigSpec.BooleanValue TRANSFER_DEBUG_LOGGING = BUILDER
+            .comment("Enable extra ActiveTransfer (push/pull) debug logging (dev).")
+            .define("enableTransferDebug", false);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();

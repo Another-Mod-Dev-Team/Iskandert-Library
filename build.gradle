@@ -24,6 +24,14 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+// Test sources compile against the same MC/NeoForge classpath produced by ModDev for main.
+sourceSets.test.compileClasspath += sourceSets.main.output
+configurations.testImplementation.extendsFrom configurations.compileOnly
+
 neoForge {
     version = project.neo_version
 
@@ -65,6 +73,9 @@ configurations {
 }
 
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
     annotationProcessor 'org.spongepowered:mixin:0.8.7:processor'
 
     // Another Config Manager — hard dep; localRuntime for runServer/client smoke

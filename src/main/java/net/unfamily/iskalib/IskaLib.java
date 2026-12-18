@@ -52,6 +52,8 @@ public class IskaLib {
         net.unfamily.iskalib.flux.IskaLibParticles.register(modEventBus);
         IskaLibGases.initLibrary(modEventBus);
         IskaLibLiquids.initLibrary(modEventBus);
+        // Hidden GUI-only blocks (half_sound): binds with the shared BLOCKS/ITEMS registers.
+        net.unfamily.iskalib.client.gui.MachineGuiIcons.init();
         LiquidJsonLoader.bootstrapAndRegister(true);
         GasJsonLoader.bootstrapAndRegister(true);
         ToolBehaviorLoader.loadAllBootstrap();
