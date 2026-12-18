@@ -54,4 +54,35 @@ public interface FactoryController {
     default int factoryCellCount() {
         return FactoryGrid.TOTAL_CELLS;
     }
+
+    /**
+     * Parametric factory geometry of the formed factory. Default: legacy 3×3×3 derived from
+     * {@link #factoryMinCorner()} + {@link #factoryFacing()}. Consumers with custom multiblock
+     * shapes override this (see {@code FactoryShapeDefinition} JSON loading).
+     */
+    default FactoryShape factoryShape() {
+        BlockPos min = factoryMinCorner();
+        Direction facing = factoryFacing();
+        if (min == null || facing == null) {
+            return FactoryShape.legacy(BlockPos.ZERO, Direction.NORTH);
+        }
+        return FactoryShape.legacy(min, facing);
+    }
+
+    /**
+     * When {@code true}, the machine only works as a formed factory (no standalone processing /
+     * transfer). Consumers use this to skip the standalone loop and to disable GUI controls.
+     */
+    default boolean requiresFactory() {
+        return false;
+    }
+
+    /**
+     * Whether lane / auto-split controls make sense for this machine right now. Default:
+     * {@code parallel() > 1} — single-lane factories and standalone machines hide the lane keys.
+     * Consumers may override for custom GUI rules (e.g. {@code requiresFactory() && parallel() > 1}).
+     */
+    default boolean showParallelControls() {
+        return parallel() > 1;
+    }
 }

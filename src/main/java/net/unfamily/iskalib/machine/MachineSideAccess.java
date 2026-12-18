@@ -167,6 +167,10 @@ public final class MachineSideAccess {
         List<ResourceHandler<ItemResource>> handlers = new ArrayList<>();
         for (SlotBlock block : blocks) {
             int limit = maxSlotsByBlockId.applyAsInt(block.id());
+            // SHARED blocks (one set across all lanes, e.g. electrodes) are never lane-trimmed.
+            if (block.laneScope() == LaneScope.SHARED) {
+                limit = Integer.MAX_VALUE;
+            }
             if (limit <= 0) {
                 continue;
             }

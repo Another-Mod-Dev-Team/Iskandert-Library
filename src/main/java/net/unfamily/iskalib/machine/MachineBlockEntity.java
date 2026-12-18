@@ -95,10 +95,29 @@ public abstract class MachineBlockEntity extends BlockEntity {
      * Leading input indices on {@code face}'s exposed item capability for active push/pull.
      * Default {@code -1}: callers supply the count. Override for per-face layout (INPUT / BOTH /
      * OUTPUT views differ in size).
+     *
+     * @deprecated override {@link #automationInputSections} instead; kept as fallback when sections
+     *     are not overridden
      */
+    @Deprecated(forRemoval = false)
     public int automationInputSlotCount(
             @Nullable Direction face, @Nullable ResourceHandler<ItemResource> items) {
         return -1;
+    }
+
+    /**
+     * Leading input sections on port {@code (face, cell)}'s exposed item capability for active
+     * push/pull: {@code {materialSlots, electrodeSlots}} (electrodes are a separate cheap pull
+     * window). Default: single material section derived from {@link #automationInputSlotCount}
+     * (legacy fallback). Multi-section machines (e.g. foundry electrodes) override this.
+     *
+     * @param cell port cell on the face ({@code 0} for standalone machines); the sections may
+     *     differ per cell because each factory port has its own {@link SideFaceConfig}
+     */
+    public int[] automationInputSections(
+            @Nullable Direction face, int cell, @Nullable ResourceHandler<ItemResource> items) {
+        int total = automationInputSlotCount(face, items);
+        return total >= 0 ? new int[] {total, 0} : new int[] {-1, 0};
     }
 
     public MachineLayout machineLayout() {
@@ -213,20 +232,96 @@ public abstract class MachineBlockEntity extends BlockEntity {
     }
 
     /**
-     * Optional active push/pull tick hook (stub). Override or call {@link ActiveTransferStub}.
+     * Optional active push/pull tick hook (standalone machines). Override or call
+     * {@link net.unfamily.iskalib.machine.transfer.ActiveTransfer#tick}.
      */
     protected void tickActiveTransfer(int budget) {
         if (level == null || level.isClientSide()) {
             return;
         }
-        for (Direction face : Direction.values()) {
-            ActiveTransferStub.pushPullTick(level, worldPosition, this, face, budget);
-        }
+        net.unfamily.iskalib.machine.transfer.ActiveTransfer.tick(this, budget, Math.max(1, budget) * 1000, 0, 1, 1);
     }
+
+    /**
+     * Convenience overload: separate item / fluid budgets, legacy per-face sweep
+     * ({@link net.unfamily.iskalib.machine.transfer.ActiveTransfer#tick}).
+     */
+    protected void tickActiveTransfer(int itemBudget, int fluidBudgetMb) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        net.unfamily.iskalib.machine.transfer.ActiveTransfer.tick(
+                this, itemBudget, fluidBudgetMb, 0, 1, 1);
+    }
+
+    /**
+     * Active push/pull over factory ports (sweep of {@link #factoryShape()}{@code .totalCells()}
+     * exterior cells). Override with empty body to disable; the default mirrors the AI factory
+     * sweep (rotating port start, full pull per pull-port, one push port per tick via round-robin,
+     * neighbor early-out).
+     *
+     * @param itemBudget    full item budget (one push port gets it per tick; every pull port does)
+     * @param fluidBudgetMb fluid budget applied to every transfer-capable port
+     * @param inStride      slots per lane in the input section
+     * @param outStride     slots per lane in the output section
+     */
+    protected void tickFactoryTransfer(int itemBudget, int fluidBudgetMb, int inStride, int outStride) {
+        net.unfamily.iskalib.machine.transfer.ActiveTransfer.tickFactoryPorts(
+                this, itemBudget, fluidBudgetMb, inStride, outStride, null, null);
+    }
+
+    /** Port cell config for the factory sweep (default: standalone face config). */
+    public SideFaceConfig factoryCell(@Nullable Direction face, int cell) {
+        return sideConfigs().get(face);
+    }
+
+    /** Ports per face used by the factory sweep (default: legacy 3×3×3 = 9 per face). */
+    public int factoryTransferCells() {
+        return 9;
+    }
+
+    /**
+     * Parametric factory geometry for the transfer sweep (default: legacy 3×3×3 grid). Consumers
+     * with custom shapes override this; {@link #tickFactoryTransfer} uses
+     * {@code factoryShape().totalCells()} ports.
+     */
+    public net.unfamily.iskalib.machine.factory.FactoryShape factoryShape() {
+        return net.unfamily.iskalib.machine.factory.FactoryShape.legacy(
+                BlockPos.ZERO, Direction.NORTH);
+    }
+
+    /**
+     * Member position owning port {@code (face, cell)} for the factory sweep, or {@code null} to
+     * skip the port (default: this machine's own position, cell-independent).
+     */
+    @Nullable
+    public BlockPos factoryMemberPos(@Nullable Direction face, int cell) {
+        return worldPosition;
+    }
+
+    /**
+     * Local (member-side, already wrapped) item capability the sweep uses for port {@code (face,
+     * cell)} on {@code member}. Default: this machine's face capability (standalone shape).
+     */
+    @Nullable
+    public ResourceHandler<ItemResource> factoryLocalItems(BlockPos member, @Nullable Direction face) {
+        return itemCapability(face);
+    }
+
+    /** Local fluid capability for the factory sweep; default: this machine's face capability. */
+    @Nullable
+    public ResourceHandler<FluidResource> factoryLocalFluids(
+            BlockPos member, @Nullable Direction face) {
+        return fluidCapability(face);
+    }
+
+    /** Current persisted machine data schema version (see {@link #migrateMachineData}). */
+    public static final int CURRENT_MACHINE_DATA_VERSION = 1;
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
+        output.putInt("machineDataVersion", CURRENT_MACHINE_DATA_VERSION);
         storage.save(output.child("machineStorage"));
         sideConfigs.saveStub(output.child("sideConfig"));
         output.putBoolean("pushEnabled", pushEnabled);
@@ -239,6 +334,11 @@ public abstract class MachineBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(ValueInput input) {
         super.loadAdditional(input);
+        // Absent version = legacy 0 (pre-versioning schema).
+        int savedVersion = input.getIntOr("machineDataVersion", 0);
+        if (savedVersion < CURRENT_MACHINE_DATA_VERSION) {
+            migrateMachineData(savedVersion, input);
+        }
         storage.load(input.childOrEmpty("machineStorage"));
         sideConfigs.loadStub(input.childOrEmpty("sideConfig"));
         ownerPlayer = input.read("ownerPlayer", UUIDUtil.CODEC).orElse(null);
@@ -255,4 +355,18 @@ public abstract class MachineBlockEntity extends BlockEntity {
         // Recompute module-derived capacities after NBT load (UF may have serialized a stale capacity).
         refreshModuleDerivedState();
     }
+
+    /**
+     * Schema migration hook: called during {@link #loadAdditional} when the saved
+     * {@code machineDataVersion} is older than {@link #CURRENT_MACHINE_DATA_VERSION}.
+     *
+     * <p>Read-only: this runs <em>before</em> the storage / side-config load so migrations can
+     * rewrite NBT keys in {@code input} wrappers where supported, or stash derived values into
+     * fields consumed by later overrides. Storage size drift is separately handled by
+     * {@code MachineStorage.alignHandlersToLayout()} (first line of defense).
+     *
+     * @param fromVersion saved version ({@code 0} = legacy pre-versioning data)
+     * @param input       the full BE value input (not yet consumed)
+     */
+    protected void migrateMachineData(int fromVersion, ValueInput input) {}
 }

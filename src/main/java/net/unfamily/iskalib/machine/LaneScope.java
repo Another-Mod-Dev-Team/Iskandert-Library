@@ -1,0 +1,19 @@
+package net.unfamily.iskalib.machine;
+
+/**
+ * Whether a {@link SlotBlock} stores one copy per parallel lane or a single shared set.
+ *
+ * <ul>
+ *   <li>{@link #PER_LANE} — slot indices follow {@code lane * perLane + template}; eligible for
+ *       auto-split balancing and lane-trimmed automation exposure.
+ *   <li>{@link #SHARED} — one independent set for every lane (e.g. foundry electrodes); never
+ *       balanced, never trimmed by active lane count.
+ * </ul>
+ */
+public enum LaneScope {
+    PER_LANE,
+    SHARED;
+
+    /** Default scope for blocks built without an explicit choice. */
+    public static final LaneScope DEFAULT = PER_LANE;
+}

@@ -89,6 +89,33 @@ public final class MachineLayout {
                 .toList();
     }
 
+    /**
+     * Slots per active lane for the given slot-block: for {@link LaneScope#PER_LANE} blocks this
+     * is the block size (each lane owns its own copy); for {@link LaneScope#SHARED} blocks the
+     * single set is independent of lane count, so the "per lane" footprint is 0.
+     *
+     * <p>Useful for consumers that previously kept duplicated constants (e.g.
+     * {@code FOUNDRY_INPUTS_PER_LANE}) to size per-lane views.
+     */
+    public int perLaneFootprint(String blockId) {
+        return slotBlock(blockId)
+                .filter(b -> b.laneScope() == LaneScope.PER_LANE)
+                .map(SlotBlock::size)
+                .orElse(0);
+    }
+
+    /**
+     * Blocks eligible for factory auto-split balancing: INPUT/BOTH item or fluid blocks scoped
+     * {@link LaneScope#PER_LANE}. OUTPUT-only and {@link LaneScope#SHARED} blocks are excluded by
+     * design (outputs are drained, shared sets like electrodes must never be balanced).
+     */
+    public List<SlotBlock> autoSplitBlocks() {
+        return slotBlocks.values().stream()
+                .filter(b -> b.laneScope() == LaneScope.PER_LANE)
+                .filter(b -> b.role() == SlotRole.INPUT || b.role() == SlotRole.BOTH)
+                .toList();
+    }
+
     public long energyCapacity() {
         return energyCapacity;
     }
