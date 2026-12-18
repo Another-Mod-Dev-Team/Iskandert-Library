@@ -2,6 +2,8 @@ package net.unfamily.iskalib.flux;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import net.unfamily.iskalib.IskaLibConfig;
+
 /**
  * Process-wide Unknown Flux presence flag for optional consumers.
  *
@@ -15,9 +17,15 @@ public final class UnknownFlux {
 
     private UnknownFlux() {}
 
-    /** {@code true} when at least one loaded mod has marked Unknown Flux as in use. */
+    /**
+     * {@code true} when at least one loaded mod has marked Unknown Flux as in use, or when the
+     * library config bypass ({@code flux.unknownFluxActivelyUsed}) is enabled.
+     */
     public static boolean isActivelyUsed() {
-        return ACTIVELY_USED.get();
+        if (ACTIVELY_USED.get()) {
+            return true;
+        }
+        return IskaLibConfig.resolveUnknownFluxActivelyUsed();
     }
 
     /**
