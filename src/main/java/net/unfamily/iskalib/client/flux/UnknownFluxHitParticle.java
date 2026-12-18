@@ -11,8 +11,8 @@ import net.minecraft.util.Mth;
 import net.unfamily.iskalib.flux.IskaLibParticles;
 
 /**
- * Crit/enchanted-hit motion using the vanilla enchanted_hit sprite, tinted fixed {@code #2b576c}
- * (no MagicProvider purple skew). Client-only; registered from {@link IskaLibFluxClientHooks}.
+ * Crit/enchanted-hit motion using the vanilla enchanted_hit sprite, tinted fixed {@code #384994}
+ * (old tint: {@code #2b576c}; no MagicProvider purple skew). Client-only; registered from {@link IskaLibFluxClientHooks}.
  */
 public final class UnknownFluxHitParticle extends TextureSheetParticle {
     private UnknownFluxHitParticle(

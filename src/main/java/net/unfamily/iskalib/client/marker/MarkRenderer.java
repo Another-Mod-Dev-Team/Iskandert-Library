@@ -24,10 +24,10 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Renderer for visible blocks through walls
@@ -185,7 +185,8 @@ public class MarkRenderer {
             BlockPos hi = new BlockPos(x1, y1, z1);
             float slab = yCenteredThickness > 0.0f && y0 == y1 ? yCenteredThickness : 0.0f;
             ownedBoxesByOwner
-                    .computeIfAbsent(owner.immutable(), k -> new CopyOnWriteArrayList<>())
+                    // ArrayList: CopyOnWriteArrayList makes bulk preview adds O(n²) and freezes large turbines.
+                    .computeIfAbsent(owner.immutable(), k -> new ArrayList<>())
                     .add(new MarkBoxData(lo, hi, color, expire, throughWalls, slab));
         };
         if (mc.level == null) {
