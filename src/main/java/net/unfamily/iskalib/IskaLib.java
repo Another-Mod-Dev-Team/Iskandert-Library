@@ -40,6 +40,15 @@ public class IskaLib {
                 LOGGER.error("Failed to initialize FTB Quests integration", t);
             }
         }
+        if (ModList.get().isLoaded("embersquesting")) {
+            try {
+                Class.forName("net.unfamily.iskalib.integration.emberquests.EmberQuestsIntegration")
+                        .getMethod("init")
+                        .invoke(null);
+            } catch (Throwable error) {
+                LOGGER.error("Failed to initialize Ember's Questing integration", error);
+            }
+        }
         if (ModList.get().isLoaded("ftbultimine")) {
             try {
                 Class.forName("net.unfamily.iskalib.integration.ftbultimine.FtbUltimineIntegration")
@@ -50,6 +59,7 @@ public class IskaLib {
             }
         }
         net.unfamily.iskalib.flux.IskaLibParticles.register(modEventBus);
+        net.unfamily.iskalib.command.ClaimCoordArguments.register(modEventBus);
         IskaLibGases.initLibrary(modEventBus);
         IskaLibLiquids.initLibrary(modEventBus);
         // Hidden GUI-only blocks (half_sound): binds with the shared BLOCKS/ITEMS registers.
@@ -60,9 +70,13 @@ public class IskaLib {
         net.unfamily.iskalib.load.BootstrapDatapackLoads.flush();
         IskaLibCreativeTabs.registerIfNeeded(modEventBus);
         StageBootstrap.install();
+        net.unfamily.iskalib.team.TeamBootstrap.install();
+        net.unfamily.iskalib.claim.ClaimBootstrap.install();
+        modEventBus.addListener(net.unfamily.iskalib.network.IskaLibNetworking::register);
         modEventBus.addListener(IskaLibGases::registerCapabilities);
         modEventBus.addListener(net.unfamily.iskalib.crafting.RecipeBundleBridgeHooks::onAddPackFinders);
         NeoForge.EVENT_BUS.register(ExplosionSystem.class);
+        NeoForge.EVENT_BUS.register(net.unfamily.iskalib.claim.AdminClaimExplosionHooks.class);
         ShopCurrencyCatalog.bootstrapFromJar();
         ShopCurrencyCatalog.installAsDefaultListener();
         if (isPhysicalClient()) {
@@ -73,6 +87,13 @@ public class IskaLib {
             } catch (Throwable t) {
                 LOGGER.error("Failed to register vanilla world marker client hooks", t);
             }
+            try {
+                Class.forName("net.unfamily.iskalib.client.claim.map.AdminClaimMapBootstrap")
+                        .getMethod("hookOnce")
+                        .invoke(null);
+            } catch (Throwable t) {
+                LOGGER.error("Failed to hook admin claim map overlays", t);
+            }
         }
     }
 
@@ -82,14 +103,24 @@ public class IskaLib {
 
         @SubscribeEvent
         public static void onServerStarting(ServerStartingEvent event) {
-            if (!net.neoforged.fml.ModList.get().isLoaded("ftbteams")) {
-                return;
+            try {
+                net.unfamily.iskalib.team.TeamProviderRegistry.initAvailable();
+            } catch (Throwable t) {
+                LOGGER.error("Failed to initialize team providers", t);
             }
             try {
-                Class<?> events = Class.forName("net.unfamily.iskalib.integration.ftbteams.FtbTeamsEvents");
-                events.getMethod("init").invoke(null);
+                net.unfamily.iskalib.claim.AdminClaimChunkloads.refresh(event.getServer());
             } catch (Throwable t) {
-                LOGGER.error("Failed to initialize FTB Teams integration", t);
+                LOGGER.error("Failed to apply admin claim chunkloads", t);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+            try {
+                net.unfamily.iskalib.claim.AdminClaimChunkloads.clear(event.getServer());
+            } catch (Throwable t) {
+                LOGGER.error("Failed to clear admin claim chunkloads", t);
             }
         }
     }

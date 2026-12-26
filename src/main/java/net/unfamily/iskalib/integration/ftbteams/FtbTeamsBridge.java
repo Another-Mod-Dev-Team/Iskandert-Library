@@ -169,6 +169,102 @@ public final class FtbTeamsBridge {
         }
     }
 
+    public static Optional<FtbTeamSnapshot> getEffectiveTeamSnapshot(ServerPlayer player) {
+        Optional<FtbTeamInfo> info = getEffectiveTeamInfo(player);
+        if (info.isEmpty()) {
+            return Optional.empty();
+        }
+        return getSnapshotByTeamKey(info.get().teamKey()).or(() -> Optional.of(new FtbTeamSnapshot(
+                info.get().teamKey(),
+                info.get().displayName(),
+                info.get().ownerId(),
+                java.util.Set.of(info.get().ownerId()),
+                java.util.Set.of())));
+    }
+
+    public static Optional<FtbTeamSnapshot> getSnapshotByTeamKey(String teamKey) {
+        if (teamKey == null || teamKey.isBlank() || !isAvailable()) {
+            return Optional.empty();
+        }
+        try {
+            UUID teamId = UUID.fromString(teamKey);
+            Object api = apiInstanceOrNull();
+            if (api == null) {
+                return Optional.empty();
+            }
+            Method isManagerLoaded = api.getClass().getMethod("isManagerLoaded");
+            boolean loaded = (boolean) isManagerLoaded.invoke(api);
+            if (!loaded) {
+                return Optional.empty();
+            }
+            Method getManager = api.getClass().getMethod("getManager");
+            Object manager = getManager.invoke(api);
+            if (manager == null) {
+                return Optional.empty();
+            }
+            Method getTeamByID = manager.getClass().getMethod("getTeamByID", UUID.class);
+            Object optTeam = getTeamByID.invoke(manager, teamId);
+            if (optTeam == null) {
+                return Optional.empty();
+            }
+            Method isPresent = optTeam.getClass().getMethod("isPresent");
+            boolean present = (boolean) isPresent.invoke(optTeam);
+            if (!present) {
+                return Optional.empty();
+            }
+            Method get = optTeam.getClass().getMethod("get");
+            Object team = get.invoke(optTeam);
+            if (team == null) {
+                return Optional.empty();
+            }
+            UUID ownerId = invokeUuid(team, "getOwner");
+            if (ownerId == null) {
+                ownerId = NIL_UUID;
+            }
+            String displayName = resolveDisplayName(team);
+            if (displayName == null || displayName.isBlank()) {
+                displayName = resolveNameString(team);
+            }
+            java.util.Set<UUID> members = new java.util.HashSet<>();
+            java.util.Set<UUID> assistants = new java.util.HashSet<>();
+            try {
+                Class<?> teamRankClass = Class.forName("dev.ftb.mods.ftbteams.api.TeamRank");
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                Object noneRank = Enum.valueOf((Class<? extends Enum>) teamRankClass, "NONE");
+                Method getPlayersByRank = team.getClass().getMethod("getPlayersByRank", teamRankClass);
+                @SuppressWarnings("unchecked")
+                java.util.Map<UUID, Object> ranks = (java.util.Map<UUID, Object>) getPlayersByRank.invoke(team, noneRank);
+                for (java.util.Map.Entry<UUID, Object> e : ranks.entrySet()) {
+                    UUID playerId = e.getKey();
+                    Object rank = e.getValue();
+                    if (rank == null) {
+                        continue;
+                    }
+                    String rankName = rank.toString();
+                    if ("OFFICER".equals(rankName)) {
+                        assistants.add(playerId);
+                        members.add(playerId);
+                    } else if ("MEMBER".equals(rankName) || "OWNER".equals(rankName)) {
+                        members.add(playerId);
+                    }
+                }
+            } catch (Throwable ignored) {
+                // membership is optional for snapshot fallback
+            }
+            if (ownerId != null && !NIL_UUID.equals(ownerId)) {
+                members.add(ownerId);
+            }
+            return Optional.of(new FtbTeamSnapshot(
+                    teamId.toString(),
+                    displayName != null ? displayName : teamId.toString(),
+                    ownerId,
+                    members,
+                    assistants));
+        } catch (Throwable t) {
+            return Optional.empty();
+        }
+    }
+
     public static Optional<FtbTeamInfo> getTeamInfoByTeamKey(String teamKey) {
         if (teamKey == null || teamKey.isBlank() || !ModList.get().isLoaded(MOD_ID)) {
             return Optional.empty();

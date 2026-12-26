@@ -16,6 +16,27 @@ repositories {
     maven { url = 'https://maven.ftb.dev/releases' }
     maven { url = 'https://maven.architectury.dev/' }
     maven { name = 'Maven Central'; url = 'https://repo1.maven.org/maven2' }
+    maven {
+        url = 'https://chocolateminecraft.com/maven'
+        content {
+            includeGroup 'xaero.lib'
+            includeGroup 'xaero.map'
+            includeGroup 'xaero.minimap'
+            includeGroup 'xaero.pac'
+        }
+    }
+    maven {
+        url = 'https://maven.tysontheember.dev'
+        content { includeGroupByRegex '(dev|net)\\.tysontheember(\\..*)?' }
+    }
+    maven {
+        url = 'https://jm.gserv.me/repository/maven-public/'
+        content { includeGroup 'info.journeymap' }
+    }
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'info.journeymap' }
+    }
 }
 
 base {
@@ -97,6 +118,38 @@ dependencies {
     localRuntime 'dev.ftb.mods:ftb-quests-neoforge:2101.1.34'
     compileOnly 'dev.ftb.mods:ftb-ultimine-neoforge:2101.1.14'
     localRuntime 'dev.ftb.mods:ftb-ultimine-neoforge:2101.1.14'
+    // Optional FTB Chunks — claim checks (reflection bridge; jar needed at runtime)
+    compileOnly 'dev.ftb.mods:ftb-chunks-neoforge:2101.1.24'
+    localRuntime 'dev.ftb.mods:ftb-chunks-neoforge:2101.1.24'
+
+    // Optional Open Parties and Claims — parties + claims (reflection; jar needed at runtime)
+    compileOnly 'xaero.pac:open-parties-and-claims-neoforge-1.21.1:0.34.1'
+    localRuntime 'xaero.pac:open-parties-and-claims-neoforge-1.21.1:0.34.1'
+
+    // Optional Ember's Teams and Claims + required Restriction Lib
+    compileOnly 'dev.tysontheember.embersteamsandclaims:embersteamsandclaims-neoforge-1.21.1:2.1.0'
+    localRuntime 'dev.tysontheember.embersteamsandclaims:embersteamsandclaims-neoforge-1.21.1:2.1.0'
+    localRuntime 'dev.tysontheember.embersrestrictionslib:embersrestrictionslib-neoforge-1.21.1:1.0.3'
+
+    // Optional YAWP — local-region claim queries (reflection; jar needed at runtime)
+    compileOnly "curse.maven:yawp-663276:${yawp_file_id}"
+    localRuntime "curse.maven:yawp-663276:${yawp_file_id}"
+    localRuntime "curse.maven:forge-config-api-port-547434:${forgeconfigapiport_file_id}"
+
+    // Optional maps — admin claim overlays only (never other mods' claims)
+    compileOnly 'info.journeymap:journeymap-api-neoforge:2.0.0-1.21.1'
+    localRuntime "curse.maven:journeymap-32274:${journeymap_file_id}"
+    compileOnly 'xaero.map:xaeroworldmap-neoforge-1.21.1:1.46.0'
+    localRuntime 'xaero.map:xaeroworldmap-neoforge-1.21.1:1.46.0'
+    compileOnly 'xaero.minimap:xaerominimap-neoforge-1.21.1:26.5.0'
+    localRuntime 'xaero.minimap:xaerominimap-neoforge-1.21.1:26.5.0'
+    localRuntime 'xaero.lib:xaerolib-neoforge-1.21.1:1.7.1'
+    localRuntime 'dev.tysontheember.embersatlas:embersatlas-neoforge-1.21.1:1.2.1'
+
+    // Optional Ember's Questing — stage/currency tasks and rewards
+    compileOnly 'dev.tysontheember.embersquesting:embersquesting-neoforge-1.21.1:1.12.0'
+    localRuntime 'dev.tysontheember.embersquesting:embersquesting-neoforge-1.21.1:1.12.0'
+    localRuntime 'net.tysontheember.emberstextapi:emberstextapi-neoforge-1.21.1:3.0.4'
 
     // Optional AE2 — Pattern Encoding tab arrows (soft dep)
     compileOnly "curse.maven:applied-energistics-2-223794:${ae2_file_id}"

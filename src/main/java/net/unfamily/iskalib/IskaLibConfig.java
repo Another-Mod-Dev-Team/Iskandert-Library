@@ -22,12 +22,60 @@ public final class IskaLibConfig {
             .comment("When true and FTB Teams is loaded, shop teams can sync with FTB team membership.")
             .define("ftbTeamsSyncEnabled", true);
 
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> TEAM_PROVIDER_PRIORITY = BUILDER
+            .comment(
+                    "Ordered team-provider ids. Sync walks this list and uses only the first loaded provider",
+                    "that has a team to synchronize. If that provider has no team for the player, the next",
+                    "entry is tried. Never syncs two external providers at once. Internal shop teams stay",
+                    "subordinate to the chosen provider. Known ids: ftbteams, openpartiesandclaims,",
+                    "embersteamsandclaims. Unknown ids are ignored.")
+            .defineList(
+                    "teamProviderPriority",
+                    List.of("ftbteams", "openpartiesandclaims", "embersteamsandclaims"),
+                    obj -> obj instanceof String s && !s.isBlank());
+
+    public static final ModConfigSpec.BooleanValue EXPLOSION_GRIEF_EXTERNAL_CLAIMS = BUILDER
+            .comment(
+                    "When false (default), Library progressive explosions do not break blocks or damage entities",
+                    "inside external claims (FTB Chunks, OPAC, Ember's Teams and Claims, YAWP local regions).",
+                    "When true, those explosions may grief external claims. Admin claims still use their own flags.",
+                    "Per-explosion bypass is available on /iska_lib_explosion and createExplosion(..., bypassClaims).")
+            .define("explosionGriefExternalClaims", false);
+
     public static final ModConfigSpec.BooleanValue EXPLOSION_GRIEF_FTB_CLAIMS = BUILDER
             .comment(
-                    "When false (default), Library progressive explosions do not break blocks in FTB Chunks claimed chunks.",
-                    "Entity damage still applies. When true, claimed chunks can be griefed by those explosions.",
-                    "No effect if FTB Chunks is not loaded.")
+                    "Legacy alias of explosionGriefExternalClaims. When true, Library explosions may grief external claims.",
+                    "Kept so existing configs do not break. Prefer explosionGriefExternalClaims.")
             .define("explosionGriefFtbClaims", false);
+
+    static {
+        BUILDER.comment(
+                        "Admin-only internal claims. Player claims do not exist.",
+                        "Disabled by default. Used by Library explosions, admin chunkload, and map overlays.")
+                .push("claims");
+    }
+
+    public static final ModConfigSpec.BooleanValue INTERNAL_CLAIMS_ENABLED = BUILDER
+            .comment("When false (default), admin internal claims are stored but not enforced.")
+            .define("internalClaimsEnabled", false);
+
+    public static final ModConfigSpec.BooleanValue ADMIN_CHUNKLOAD_ENABLED = BUILDER
+            .comment("When false (default), admin claims never force-load chunks.")
+            .define("adminChunkloadEnabled", false);
+
+    public static final ModConfigSpec.IntValue MAX_ADMIN_CHUNKLOADS = BUILDER
+            .comment("Maximum force-loaded chunks across all admin claims when adminChunkloadEnabled is true.")
+            .defineInRange("maxAdminChunkloads", 0, 0, 4096);
+
+    public static final ModConfigSpec.BooleanValue MAP_OVERLAYS_ENABLED = BUILDER
+            .comment(
+                    "When true (default), clients draw Library admin claims on JourneyMap, Xaero, and FTB Chunks maps.",
+                    "External claim mods are never redrawn on other maps. Xaero mixins honour this flag.")
+            .define("mapOverlaysEnabled", true);
+
+    static {
+        BUILDER.pop();
+    }
 
     static {
         BUILDER.comment("Stage-related gates used by Library integrations").push("stages");

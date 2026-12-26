@@ -18,8 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-
-
 import net.unfamily.iskalib.explosion.ExplosionInfo;
 import net.unfamily.iskalib.explosion.ExplosionSystem;
 import org.slf4j.Logger;
@@ -47,7 +45,11 @@ public final class ExplosionCommand {
                                                                 .then(Commands.argument("break_unbreakable", BoolArgumentType.bool())
                                                                         .executes(ExplosionCommand::startExplosionAtPlayer)
                                                                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
-                                                                                .executes(ExplosionCommand::startExplosionAtCoords))))))))
+                                                                                .executes(ExplosionCommand::startExplosionAtCoords)
+                                                                                .then(Commands.argument("bypass_claims", BoolArgumentType.bool())
+                                                                                        .executes(ExplosionCommand::startExplosionAtCoordsBypass)))
+                                                                        .then(Commands.argument("bypass_claims", BoolArgumentType.bool())
+                                                                                .executes(ExplosionCommand::startExplosionAtPlayerBypass))))))))
                         .then(Commands.literal("stop")
                                 .executes(ExplosionCommand::stopAllExplosions)
                                 .then(Commands.argument("target", StringArgumentType.word())
@@ -72,7 +74,8 @@ public final class ExplosionCommand {
         CommandSourceStack source = context.getSource();
         source.sendSuccess(() -> Component.translatable("commands.iska_lib.explosion.usage.title"), false);
         source.sendSuccess(() -> Component.literal(
-                "§a/iska_lib_explosion start <horizontal_radius> <vertical_radius> <tick_interval> <damage> <break_unbreakable> [x y z]"), false);
+                "§a/iska_lib_explosion start <horizontal_radius> <vertical_radius> <tick_interval> <damage> <break_unbreakable> [x y z] [bypass_claims]"), false);
+        source.sendSuccess(() -> Component.translatable("commands.iska_lib.explosion.usage.bypass_claims"), false);
         source.sendSuccess(() -> Component.literal("§a/iska_lib_explosion stop [all|<id>]"), false);
         source.sendSuccess(() -> Component.literal("§a/iska_lib_explosion info"), false);
         source.sendSuccess(() -> Component.translatable("commands.iska_lib.explosion.usage.horizontal"), false);
@@ -94,7 +97,23 @@ public final class ExplosionCommand {
                 IntegerArgumentType.getInteger(context, "vertical_radius"),
                 IntegerArgumentType.getInteger(context, "tick_interval"),
                 FloatArgumentType.getFloat(context, "damage"),
-                BoolArgumentType.getBool(context, "break_unbreakable"));
+                BoolArgumentType.getBool(context, "break_unbreakable"),
+                false);
+    }
+
+    private static int startExplosionAtPlayerBypass(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        ServerPlayer player = source.getPlayerOrException();
+        return startExplosion(
+                source,
+                source.getLevel(),
+                player.blockPosition(),
+                IntegerArgumentType.getInteger(context, "horizontal_radius"),
+                IntegerArgumentType.getInteger(context, "vertical_radius"),
+                IntegerArgumentType.getInteger(context, "tick_interval"),
+                FloatArgumentType.getFloat(context, "damage"),
+                BoolArgumentType.getBool(context, "break_unbreakable"),
+                BoolArgumentType.getBool(context, "bypass_claims"));
     }
 
     private static int startExplosionAtCoords(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
@@ -107,7 +126,22 @@ public final class ExplosionCommand {
                 IntegerArgumentType.getInteger(context, "vertical_radius"),
                 IntegerArgumentType.getInteger(context, "tick_interval"),
                 FloatArgumentType.getFloat(context, "damage"),
-                BoolArgumentType.getBool(context, "break_unbreakable"));
+                BoolArgumentType.getBool(context, "break_unbreakable"),
+                false);
+    }
+
+    private static int startExplosionAtCoordsBypass(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        return startExplosion(
+                source,
+                source.getLevel(),
+                BlockPosArgument.getBlockPos(context, "pos"),
+                IntegerArgumentType.getInteger(context, "horizontal_radius"),
+                IntegerArgumentType.getInteger(context, "vertical_radius"),
+                IntegerArgumentType.getInteger(context, "tick_interval"),
+                FloatArgumentType.getFloat(context, "damage"),
+                BoolArgumentType.getBool(context, "break_unbreakable"),
+                BoolArgumentType.getBool(context, "bypass_claims"));
     }
 
     private static int startExplosion(
@@ -118,10 +152,11 @@ public final class ExplosionCommand {
             int verticalRadius,
             int tickInterval,
             float damage,
-            boolean breakUnbreakable) {
+            boolean breakUnbreakable,
+            boolean bypassClaims) {
 
         int number = ExplosionSystem.createExplosion(
-                level, center, horizontalRadius, verticalRadius, tickInterval, damage, breakUnbreakable);
+                level, center, horizontalRadius, verticalRadius, tickInterval, damage, breakUnbreakable, bypassClaims);
 
         source.sendSuccess(() -> Component.translatable(
                 "commands.iska_lib.explosion.created",

@@ -34,6 +34,7 @@ public final class IskaLibFluidClient {
         modEventBus.addListener(IskaLibFluidClient::registerClientExtensions);
         modEventBus.addListener(IskaLibFluidClient::registerBlockColors);
         modEventBus.addListener(IskaLibGasAssetPack::onAddPackFinders);
+        net.unfamily.iskalib.client.claim.map.AdminClaimMapBootstrap.hookOnce();
     }
 
     private static boolean isPhysicalClient() {

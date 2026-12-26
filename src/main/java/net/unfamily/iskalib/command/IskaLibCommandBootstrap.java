@@ -24,5 +24,6 @@ public final class IskaLibCommandBootstrap {
         IskaLibDebugCommand.register(dispatcher);
         ExplosionCommand.register(dispatcher);
         ShopTeamCommand.register(dispatcher);
+        ClaimCommand.register(dispatcher);
     }
 }

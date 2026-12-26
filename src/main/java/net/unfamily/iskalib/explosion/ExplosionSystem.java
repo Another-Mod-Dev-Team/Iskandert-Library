@@ -11,8 +11,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
-import net.unfamily.iskalib.IskaLibConfig;
-import net.unfamily.iskalib.integration.ftbchunks.FtbChunksBridge;
+import net.unfamily.iskalib.claim.ClaimQueries;
 import org.slf4j.Logger;
 
 import java.util.ArrayDeque;
@@ -88,6 +87,22 @@ public final class ExplosionSystem {
             int tickInterval,
             float explosionDamage,
             boolean breakUnbreakable) {
+        return createExplosion(
+                level, center, horizontalRadius, verticalRadius, tickInterval, explosionDamage, breakUnbreakable, false);
+    }
+
+    /**
+     * @param bypassClaims when true, this explosion ignores claim protection (blocks and entity damage)
+     */
+    public static int createExplosion(
+            ServerLevel level,
+            BlockPos center,
+            int horizontalRadius,
+            int verticalRadius,
+            int tickInterval,
+            float explosionDamage,
+            boolean breakUnbreakable,
+            boolean bypassClaims) {
 
         int number = NEXT_EXPLOSION_NUMBER.getAndIncrement();
         ExplosionData explosion = new ExplosionData(
@@ -99,7 +114,8 @@ public final class ExplosionSystem {
                 verticalRadius,
                 tickInterval,
                 explosionDamage,
-                breakUnbreakable);
+                breakUnbreakable,
+                bypassClaims);
 
         ACTIVE_EXPLOSIONS.put(explosion.id, explosion);
 
@@ -242,10 +258,6 @@ public final class ExplosionSystem {
             int startY) {
         int blocksDestroyed = 0;
         BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos();
-        boolean protectFtbClaims = !IskaLibConfig.EXPLOSION_GRIEF_FTB_CLAIMS.get();
-        int lastClaimChunkX = Integer.MIN_VALUE;
-        int lastClaimChunkZ = Integer.MIN_VALUE;
-        boolean lastChunkClaimed = false;
 
         for (int x = startX; x < SUB_REGION_SIZE; x++) {
             for (int z = x == startX ? startZ : 0; z < SUB_REGION_SIZE; z++) {
@@ -268,17 +280,8 @@ public final class ExplosionSystem {
                         continue;
                     }
 
-                    if (protectFtbClaims) {
-                        int chunkX = mutable.getX() >> 4;
-                        int chunkZ = mutable.getZ() >> 4;
-                        if (chunkX != lastClaimChunkX || chunkZ != lastClaimChunkZ) {
-                            lastClaimChunkX = chunkX;
-                            lastClaimChunkZ = chunkZ;
-                            lastChunkClaimed = FtbChunksBridge.isChunkClaimed(explosion.level, mutable);
-                        }
-                        if (lastChunkClaimed) {
-                            continue;
-                        }
+                    if (ClaimQueries.protectsExplosions(explosion.level, mutable, explosion.bypassClaims)) {
+                        continue;
                     }
 
                     explosion.level.setBlock(mutable, Blocks.AIR.defaultBlockState(), 3);
@@ -328,6 +331,10 @@ public final class ExplosionSystem {
             float dist = (float) entity.position().distanceTo(centerVec);
             if (dist > maxDist) {
                 explosion.damagedEntities.remove(entityId);
+                continue;
+            }
+
+            if (ClaimQueries.protectsExplosions(explosion.level, entity.blockPosition(), explosion.bypassClaims)) {
                 continue;
             }
 
@@ -493,6 +500,7 @@ public final class ExplosionSystem {
         final int tickInterval;
         final float explosionDamage;
         final boolean breakUnbreakable;
+        final boolean bypassClaims;
         final float maxEntityDamageDistance;
         final SubRegionWorkGrid workGrid;
         final Set<UUID> damagedEntities = new HashSet<>();
@@ -513,7 +521,8 @@ public final class ExplosionSystem {
                 int verticalRadius,
                 int tickInterval,
                 float explosionDamage,
-                boolean breakUnbreakable) {
+                boolean breakUnbreakable,
+                boolean bypassClaims) {
             this.number = number;
             this.id = id;
             this.level = level;
@@ -523,6 +532,7 @@ public final class ExplosionSystem {
             this.tickInterval = tickInterval;
             this.explosionDamage = explosionDamage;
             this.breakUnbreakable = breakUnbreakable;
+            this.bypassClaims = bypassClaims;
             this.maxEntityDamageDistance = Math.max(horizontalRadius, verticalRadius) * 1.5f + 1;
             this.workGrid = new SubRegionWorkGrid(center, horizontalRadius, verticalRadius);
             this.activeSubRegion = null;

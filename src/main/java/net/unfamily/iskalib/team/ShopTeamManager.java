@@ -8,8 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.core.HolderLookup;
-import net.unfamily.iskalib.IskaLibConfig;
-import net.unfamily.iskalib.integration.ftbteams.FtbTeamsBridge;
 import net.unfamily.iskalib.stage.StageRegistry;
 import org.slf4j.Logger;
 
@@ -109,15 +107,14 @@ public class ShopTeamManager {
             return null;
         }
         TeamData data = getTeamData();
-        if (IskaLibConfig.FTB_TEAMS_SYNC_ENABLED.get() && FtbTeamsBridge.isAvailable()) {
-            var infoOpt = FtbTeamsBridge.getEffectiveTeamInfo(player);
-            if (infoOpt.isPresent()) {
-                var info = infoOpt.get();
-                if (isFtbSyncEnabledForTeam(info.teamKey())) {
-                    ensureShopTeamForFtb(info.teamKey(), info.displayName(), info.ownerId());
-                    data.setPlayerTeam(player.getUUID(), info.teamKey());
-                    return info.teamKey();
-                }
+        var resolved = net.unfamily.iskalib.team.TeamProviderRegistry.resolve(player);
+        if (resolved.isPresent()) {
+            var snap = resolved.get().snapshot();
+            if (!"ftbteams".equals(resolved.get().provider().id()) || isFtbSyncEnabledForTeam(snap.teamKey())) {
+                applyExternalTeamSnapshot(
+                        snap.teamKey(), snap.displayName(), snap.ownerId(), snap.members(), snap.assistants());
+                data.setPlayerTeam(player.getUUID(), snap.teamKey());
+                return snap.teamKey();
             }
         }
 
@@ -129,12 +126,21 @@ public class ShopTeamManager {
     }
 
     public void ensureShopTeamForFtb(String teamKey, String displayName, UUID ownerId) {
-        getTeamData().ensureTeamForFtb(teamKey, displayName, ownerId);
+        getTeamData().ensureTeamForExternalKey(teamKey, displayName, ownerId);
         migrateTeamStageStorageKeys(teamKey, displayName, ownerId);
     }
 
     public void applyFtbTeamSnapshot(String teamKey, String displayName, UUID ownerId, Set<UUID> members, Set<UUID> assistants) {
-        getTeamData().applyFtbTeamSnapshot(teamKey, displayName, ownerId, members, assistants);
+        applyExternalTeamSnapshot(teamKey, displayName, ownerId, members, assistants);
+    }
+
+    /**
+     * Apply a full external snapshot (leader/name/members/assistants + player-to-team mapping).
+     * Balances are untouched.
+     */
+    public void applyExternalTeamSnapshot(String teamKey, String displayName, UUID ownerId, Set<UUID> members, Set<UUID> assistants) {
+        TeamData data = getTeamData();
+        data.applyExternalSnapshot(teamKey, displayName, ownerId, members, assistants);
         migrateTeamStageStorageKeys(teamKey, displayName, ownerId);
     }
 
@@ -203,11 +209,10 @@ public class ShopTeamManager {
     public UUID getTeamLeader(String teamName) {
         TeamData data = getTeamData();
         UUID leader = data.getTeamLeader(teamName);
-        if (leader != null && leader.equals(new UUID(0L, 0L)) && IskaLibConfig.FTB_TEAMS_SYNC_ENABLED.get() && FtbTeamsBridge.isAvailable()) {
-            // Attempt live refresh from FTB to fix temporary NIL owner saved in shop data
-            FtbTeamsBridge.getTeamInfoByTeamKey(teamName).ifPresent(info -> {
-                data.ensureTeamForFtb(info.teamKey(), info.displayName(), info.ownerId());
-                migrateTeamStageStorageKeys(info.teamKey(), info.displayName(), info.ownerId());
+        if (leader != null && leader.equals(new UUID(0L, 0L))) {
+            net.unfamily.iskalib.team.TeamProviderRegistry.snapshotByKey(teamName).ifPresent(snap -> {
+                data.ensureTeamForExternalKey(snap.teamKey(), snap.displayName(), snap.ownerId());
+                migrateTeamStageStorageKeys(snap.teamKey(), snap.displayName(), snap.ownerId());
             });
             leader = data.getTeamLeader(teamName);
         }
@@ -575,41 +580,52 @@ public class ShopTeamManager {
         }
 
         public void ensureTeamForFtb(String teamKey, String displayName, UUID ownerId) {
-            if (teamKey == null || teamKey.isBlank() || ownerId == null) {
+            ensureTeamForExternalKey(teamKey, displayName, ownerId);
+        }
+
+        public void ensureTeamForExternalKey(String teamKey, String displayName, UUID ownerId) {
+            if (teamKey == null || teamKey.isBlank()) {
                 return;
             }
 
             // Migration: legacy key may have been owner UUID string (old implementation)
-            String legacyKey = ownerId.toString();
-            if (!teams.containsKey(teamKey) && teams.containsKey(legacyKey)) {
-                Team legacy = teams.remove(legacyKey);
-                teams.put(teamKey, legacy);
-                legacy.setName(displayName != null && !displayName.isBlank() ? displayName : legacy.getName());
-                legacy.setLeader(ownerId);
-                legacy.addMember(ownerId);
-                // Update playerTeams mappings pointing to legacy key
-                for (Map.Entry<UUID, String> e : new HashMap<>(playerTeams).entrySet()) {
-                    if (legacyKey.equals(e.getValue())) {
-                        playerTeams.put(e.getKey(), teamKey);
+            if (ownerId != null) {
+                String legacyKey = ownerId.toString();
+                if (!teams.containsKey(teamKey) && teams.containsKey(legacyKey)) {
+                    Team legacy = teams.remove(legacyKey);
+                    teams.put(teamKey, legacy);
+                    legacy.setName(displayName != null && !displayName.isBlank() ? displayName : legacy.getName());
+                    legacy.setLeader(ownerId);
+                    legacy.addMember(ownerId);
+                    // Update playerTeams mappings pointing to legacy key
+                    for (Map.Entry<UUID, String> e : new HashMap<>(playerTeams).entrySet()) {
+                        if (legacyKey.equals(e.getValue())) {
+                            playerTeams.put(e.getKey(), teamKey);
+                        }
                     }
+                    setDirty();
                 }
-                setDirty();
             }
 
             Team team = teams.get(teamKey);
+            UUID leader = ownerId != null ? ownerId : UUID.randomUUID();
             if (team == null) {
-                team = new Team(displayName != null && !displayName.isBlank() ? displayName : teamKey, ownerId);
+                team = new Team(displayName != null && !displayName.isBlank() ? displayName : teamKey, leader);
                 teams.put(teamKey, team);
                 teamsById.put(team.getTeamId(), team);
             } else {
                 if (displayName != null && !displayName.isBlank()) {
                     team.setName(displayName);
                 }
-                team.setLeader(ownerId);
-                team.addMember(ownerId);
+                if (ownerId != null) {
+                    team.setLeader(ownerId);
+                    team.addMember(ownerId);
+                }
             }
 
-            playerTeams.put(ownerId, teamKey);
+            if (ownerId != null) {
+                playerTeams.put(ownerId, teamKey);
+            }
             setDirty();
         }
 
@@ -631,7 +647,11 @@ public class ShopTeamManager {
         }
 
         public void applyFtbTeamSnapshot(String teamKey, String displayName, UUID ownerId, Set<UUID> members, Set<UUID> assistants) {
-            ensureTeamForFtb(teamKey, displayName, ownerId);
+            applyExternalSnapshot(teamKey, displayName, ownerId, members, assistants);
+        }
+
+        public void applyExternalSnapshot(String teamKey, String displayName, UUID ownerId, Set<UUID> members, Set<UUID> assistants) {
+            ensureTeamForExternalKey(teamKey, displayName, ownerId);
 
             Team team = teams.get(teamKey);
             if (team == null) {
@@ -642,13 +662,17 @@ public class ShopTeamManager {
             if (members != null) {
                 newMembers.addAll(members);
             }
-            newMembers.add(ownerId);
+            if (ownerId != null) {
+                newMembers.add(ownerId);
+            }
 
             Set<UUID> newAssistants = new HashSet<>();
             if (assistants != null) {
                 newAssistants.addAll(assistants);
             }
-            newAssistants.remove(ownerId);
+            if (ownerId != null) {
+                newAssistants.remove(ownerId);
+            }
 
             team.replaceMembers(newMembers);
             team.replaceAssistants(newAssistants);
