@@ -10,8 +10,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.unfamily.iskalib.IskaLibConfig;
-import net.unfamily.iskalib.integration.ftbteams.FtbTeamsBridge;
 import net.unfamily.iskalib.stage.StageRegistry;
 import org.slf4j.Logger;
 
@@ -83,14 +81,13 @@ public class ShopTeamManager {
             return null;
         }
         TeamData data = getTeamData();
-        if (IskaLibConfig.FTB_TEAMS_SYNC_ENABLED.get() && FtbTeamsBridge.isAvailable()) {
-            var infoOpt = FtbTeamsBridge.getEffectiveTeamInfo(player);
-            if (infoOpt.isPresent()) {
-                var info = infoOpt.get();
-                ensureShopTeamForFtb(info.teamKey(), info.displayName(), info.ownerId());
-                data.setPlayerTeam(player.getUUID(), info.teamKey());
-                return info.teamKey();
-            }
+        var resolved = TeamProviderRegistry.resolve(player);
+        if (resolved.isPresent()) {
+            var snap = resolved.get().snapshot();
+            applyExternalTeamSnapshot(
+                    snap.teamKey(), snap.displayName(), snap.ownerId(), snap.members(), snap.assistants());
+            data.setPlayerTeam(player.getUUID(), snap.teamKey());
+            return snap.teamKey();
         }
         return data.getPlayerTeam(player.getUUID());
     }
@@ -168,11 +165,8 @@ public class ShopTeamManager {
     public UUID getTeamLeader(String teamName) {
         TeamData data = getTeamData();
         UUID leader = data.getTeamLeader(teamName);
-        if (leader != null
-                && Util.NIL_UUID.equals(leader)
-                && IskaLibConfig.FTB_TEAMS_SYNC_ENABLED.get()
-                && FtbTeamsBridge.isAvailable()) {
-            FtbTeamsBridge.getSnapshotByTeamKey(teamName).ifPresent(snap -> {
+        if (leader != null && Util.NIL_UUID.equals(leader)) {
+            TeamProviderRegistry.snapshotByKey(teamName).ifPresent(snap -> {
                 data.ensureTeamForExternalKey(snap.teamKey(), snap.displayName(), snap.ownerId());
                 migrateTeamStageStorageKeys(snap.teamKey(), snap.displayName(), snap.ownerId());
             });

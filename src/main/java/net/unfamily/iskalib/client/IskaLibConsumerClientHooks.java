@@ -31,6 +31,7 @@ public final class IskaLibConsumerClientHooks {
         modEventBus.addListener(IskaLibGasBlockModels::registerBlockTintSources);
         modEventBus.addListener(IskaLibGasAssetPack::onAddPackFinders);
         modEventBus.addListener(IskaLibLiquidFluidModels::registerFluidModels);
+        net.unfamily.iskalib.client.claim.map.AdminClaimMapBootstrap.hookOnce();
     }
 
     private static boolean isPhysicalClient() {

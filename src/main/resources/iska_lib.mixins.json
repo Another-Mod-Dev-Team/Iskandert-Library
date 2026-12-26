@@ -2,10 +2,14 @@
   "required": true,
   "package": "net.unfamily.iskalib.mixin",
   "compatibilityLevel": "JAVA_25",
+  "plugin": "net.unfamily.iskalib.mixin.IskaLibMixinPlugin",
   "refmap": "iska_lib.refmap.json",
   "mixins": [
     "CauldronFluidContentMixin"
   ],
-  "client": [],
+  "client": [
+    "client.XaeroWorldMapHighlighterMixin",
+    "client.XaeroMinimapHighlighterMixin"
+  ],
   "minVersion": "0.8"
 }

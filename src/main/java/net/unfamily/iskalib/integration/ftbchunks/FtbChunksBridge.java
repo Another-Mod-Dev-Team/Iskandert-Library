@@ -74,23 +74,60 @@ public final class FtbChunksBridge {
      * @return true if FTB Chunks reports an owning team for the chunk containing {@code pos}
      */
     public static boolean isChunkClaimed(ServerLevel level, BlockPos pos) {
+        return owningTeam(level, pos).isPresent() || (isAvailable() && isClaimedQuiet(level, pos));
+    }
+
+    /**
+     * @return FTB team id of the claim owner, when the chunk is claimed
+     */
+    public static Optional<String> ownerKey(ServerLevel level, BlockPos pos) {
+        Optional<Object> team = owningTeam(level, pos);
+        if (team.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            Object id = team.get().getClass().getMethod("getTeamId").invoke(team.get());
+            if (id != null) {
+                return Optional.of(id.toString());
+            }
+        } catch (Throwable t) {
+            LOGGER.debug("FTB Chunks owner key failed: {}", t.getMessage());
+        }
+        return Optional.of("ftbchunks");
+    }
+
+    private static Optional<Object> owningTeam(ServerLevel level, BlockPos pos) {
         if (level == null || pos == null || !isAvailable()) {
-            return false;
+            return Optional.empty();
         }
         try {
             Object api = apiMethod.invoke(null);
             Object loaded = isManagerLoadedMethod.invoke(api);
             if (!(loaded instanceof Boolean b) || !b) {
-                return false;
+                return Optional.empty();
             }
             if (getOwningTeamMethod != null) {
                 Object result = getOwningTeamMethod.invoke(api, level, ChunkPos.containing(pos));
                 if (result instanceof Optional<?> optional) {
-                    return optional.isPresent();
+                    return optional.map(Object.class::cast);
                 }
                 if (result != null) {
-                    return true;
+                    return Optional.of(result);
                 }
+            }
+            return Optional.empty();
+        } catch (Throwable t) {
+            LOGGER.debug("FTB Chunks owning team failed: {}", t.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private static boolean isClaimedQuiet(ServerLevel level, BlockPos pos) {
+        try {
+            Object api = apiMethod.invoke(null);
+            Object loaded = isManagerLoadedMethod.invoke(api);
+            if (!(loaded instanceof Boolean b) || !b) {
+                return false;
             }
             return isClaimedViaManager(api, level, pos);
         } catch (Throwable t) {

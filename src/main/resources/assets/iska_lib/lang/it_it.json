@@ -6,6 +6,7 @@
   "commands.iska_lib.explosion.usage.interval": "- tick_interval: Ogni quanti tick processare i blocchi (0=istantaneo, no limite)",
   "commands.iska_lib.explosion.usage.damage": "- danno: Danno da infliggere alle entità (min: 0.0, no limite)",
   "commands.iska_lib.explosion.usage.break_unbreakable": "- rompi_indistruttibili: Se rompere bedrock e barriere (true/false)",
+  "commands.iska_lib.explosion.usage.bypass_claims": "- bypass_claims: Opzionale. Default false. Se true, questa esplosione ignora la protezione dei claim.",
   "commands.iska_lib.explosion.created": "Esplosione #%s creata! Centro: %s, %s, %s | Raggi: %sx%s | Tick: %s",
   "commands.iska_lib.explosion.stopped": "Fermate %s esplosioni attive",
   "commands.iska_lib.explosion.stopped_one": "Fermata esplosione #%s",
@@ -81,5 +82,19 @@
   "gui.iska_lib.state.output_all": "Uscita (tutti)",
   "gui.iska_lib.state.both": "Ingresso/Uscita",
   "gui.iska_lib.state.both_all": "Ingresso/Uscita (tutti)",
-  "gui.iska_lib.state.both_all_io": "Ingresso/Uscita (tutto I/O)"
+  "gui.iska_lib.state.both_all_io": "Ingresso/Uscita (tutto I/O)",
+  "commands.iska_lib.claim.created": "Claim admin '%s' creato (%s).",
+  "commands.iska_lib.claim.removed": "Claim admin '%s' rimosso.",
+  "commands.iska_lib.claim.missing": "Nessun claim admin chiamato '%s'.",
+  "commands.iska_lib.claim.exists": "Il claim admin '%s' esiste già.",
+  "commands.iska_lib.claim.cubic_unavailable": "I claim cubici richiedono un motore a chunk cubici (bettercubicchunks o chunks3).",
+  "commands.iska_lib.claim.list.empty": "Nessun claim admin.",
+  "commands.iska_lib.claim.list.header": "Claim admin: %s",
+  "commands.iska_lib.claim.bad_flag": "Flag sconosciuto '%s'.",
+  "commands.iska_lib.claim.flag_set": "Claim '%s': %s = %s",
+  "commands.iska_lib.claim.bad_coord": "Coordinata non valida '%s' (usa un intero oppure ~ / ~N)",
+  "commands.iska_lib.claim.rule_needs_as": "Per agganciare una regola stage al claim serve Another Stages.",
+  "commands.iska_lib.claim.rule_unknown": "Regola stage claim sconosciuta '%s'.",
+  "commands.iska_lib.claim.rule_set": "Claim '%s' agganciato alla regola stage '%s'.",
+  "commands.iska_lib.claim.rule_cleared": "Bind regola stage del claim '%s' rimosso."
 }

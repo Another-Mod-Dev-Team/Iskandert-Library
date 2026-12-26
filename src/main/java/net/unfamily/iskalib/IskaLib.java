@@ -33,6 +33,7 @@ public class IskaLib {
     public IskaLib(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(ModConfig.Type.COMMON, IskaLibConfig.SPEC);
         net.unfamily.iskalib.flux.IskaLibParticles.register(modEventBus);
+        net.unfamily.iskalib.command.ClaimCoordArguments.register(modEventBus);
         // Bind GUI icon holders onto library BLOCKS/ITEMS before those registers attach to the bus.
         net.unfamily.iskalib.client.gui.MachineGuiIcons.init();
         net.unfamily.iskalib.machine.port.PortColorRegistry.registerDefaults();
@@ -54,7 +55,11 @@ public class IskaLib {
         net.unfamily.iskalib.load.BootstrapDatapackLoads.flush();
         IskaLibCreativeTabs.registerIfNeeded(modEventBus);
         StageBootstrap.install();
+        net.unfamily.iskalib.team.TeamBootstrap.install();
+        net.unfamily.iskalib.claim.ClaimBootstrap.install();
+        modEventBus.addListener(net.unfamily.iskalib.network.IskaLibNetworking::register);
         NeoForge.EVENT_BUS.register(ExplosionSystem.class);
+        NeoForge.EVENT_BUS.register(net.unfamily.iskalib.claim.AdminClaimExplosionHooks.class);
         NeoForge.EVENT_BUS.register(net.unfamily.iskalib.crafting.RecipeBundleSplitHooks.class);
         ShopCurrencyCatalog.bootstrapFromJar();
         ShopCurrencyCatalog.installAsDefaultListener();
@@ -65,6 +70,15 @@ public class IskaLib {
                         .invoke(null);
             } catch (Throwable error) {
                 LOGGER.error("Failed to initialize FTB Quests integration", error);
+            }
+        }
+        if (ModList.get().isLoaded("embersquesting")) {
+            try {
+                Class.forName("net.unfamily.iskalib.integration.emberquests.EmberQuestsIntegration")
+                        .getMethod("init")
+                        .invoke(null);
+            } catch (Throwable error) {
+                LOGGER.error("Failed to initialize Ember's Questing integration", error);
             }
         }
         if (ModList.get().isLoaded("ftbultimine")) {
@@ -93,14 +107,24 @@ public class IskaLib {
 
         @SubscribeEvent
         public static void onServerStarting(ServerStartingEvent event) {
-            if (!ModList.get().isLoaded("ftbteams")) {
-                return;
+            try {
+                net.unfamily.iskalib.team.TeamProviderRegistry.initAvailable();
+            } catch (Throwable t) {
+                LOGGER.error("Failed to initialize team providers", t);
             }
             try {
-                Class<?> events = Class.forName("net.unfamily.iskalib.integration.ftbteams.FtbTeamsEvents");
-                events.getMethod("init").invoke(null);
+                net.unfamily.iskalib.claim.AdminClaimChunkloads.refresh(event.getServer());
             } catch (Throwable t) {
-                LOGGER.error("Failed to initialize FTB Teams integration", t);
+                LOGGER.error("Failed to apply admin claim chunkloads", t);
+            }
+        }
+
+        @SubscribeEvent
+        public static void onServerStopping(net.neoforged.neoforge.event.server.ServerStoppingEvent event) {
+            try {
+                net.unfamily.iskalib.claim.AdminClaimChunkloads.clear(event.getServer());
+            } catch (Throwable t) {
+                LOGGER.error("Failed to clear admin claim chunkloads", t);
             }
         }
     }

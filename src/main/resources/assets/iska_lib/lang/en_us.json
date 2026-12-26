@@ -7,6 +7,7 @@
   "commands.iska_lib.explosion.usage.interval": "- tick_interval: How often to process blocks (0=instant, no limit)",
   "commands.iska_lib.explosion.usage.damage": "- damage: Damage to deal to entities (min: 0.0, no limit)",
   "commands.iska_lib.explosion.usage.break_unbreakable": "- break_unbreakable: Whether to break bedrock and barriers (true/false)",
+  "commands.iska_lib.explosion.usage.bypass_claims": "- bypass_claims: Optional. Default false. When true, this explosion ignores claim protection.",
   "commands.iska_lib.explosion.created": "Explosion #%s created! Center: %s, %s, %s | Radii: %sx%s | Tick: %s",
   "commands.iska_lib.explosion.stopped": "Stopped %s active explosions",
   "commands.iska_lib.explosion.stopped_one": "Stopped explosion #%s",
@@ -81,5 +82,19 @@
   "gui.iska_lib.state.output_all": "Output (all)",
   "gui.iska_lib.state.both": "Input/Output",
   "gui.iska_lib.state.both_all": "Input/Output (all)",
-  "gui.iska_lib.state.both_all_io": "Input/Output (all I/O)"
+  "gui.iska_lib.state.both_all_io": "Input/Output (all I/O)",
+  "commands.iska_lib.claim.created": "Admin claim '%s' created (%s).",
+  "commands.iska_lib.claim.removed": "Admin claim '%s' removed.",
+  "commands.iska_lib.claim.missing": "No admin claim named '%s'.",
+  "commands.iska_lib.claim.exists": "Admin claim '%s' already exists.",
+  "commands.iska_lib.claim.cubic_unavailable": "Cubic claims need a cubic-chunk engine (bettercubicchunks or chunks3).",
+  "commands.iska_lib.claim.list.empty": "No admin claims.",
+  "commands.iska_lib.claim.list.header": "Admin claims: %s",
+  "commands.iska_lib.claim.bad_flag": "Unknown flag '%s'.",
+  "commands.iska_lib.claim.flag_set": "Claim '%s': %s = %s",
+  "commands.iska_lib.claim.bad_coord": "Invalid coordinate '%s' (use an integer or ~ / ~N)",
+  "commands.iska_lib.claim.rule_needs_as": "Binding a claim stage rule requires Another Stages.",
+  "commands.iska_lib.claim.rule_unknown": "Unknown claim stage rule '%s'.",
+  "commands.iska_lib.claim.rule_set": "Claim '%s' bound to stage rule '%s'.",
+  "commands.iska_lib.claim.rule_cleared": "Claim '%s' stage rule bind cleared."
 }
