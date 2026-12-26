@@ -9,17 +9,23 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.unfamily.iskalib.claim.AdminClaim;
 import net.unfamily.iskalib.claim.AdminClaimApi;
 import net.unfamily.iskalib.claim.AdminClaimChunkloads;
 import net.unfamily.iskalib.claim.AdminClaimSavedData;
 import net.unfamily.iskalib.claim.AdminClaimShape;
+import net.unfamily.iskalib.claim.ClaimColors;
 import net.unfamily.iskalib.claim.ClaimStageRuleHooks;
 import net.unfamily.iskalib.claim.CubicClaimSupport;
 import net.unfamily.iskalib.command.ClaimCoordArgument.Axis;
+
+import java.util.List;
 
 /**
  * Admin-only internal claims. Players cannot create claims.
@@ -35,6 +41,14 @@ public final class ClaimCommand {
         return builder.buildFuture();
     };
 
+    private static final SuggestionProvider<CommandSourceStack> FLAG_NAMES = (ctx, builder) -> {
+        builder.suggest("protectVanillaExplosions");
+        builder.suggest("protectLibraryExplosions");
+        builder.suggest("chunkloaded");
+        builder.suggest("chunkloadable");
+        return builder.buildFuture();
+    };
+
     private ClaimCommand() {}
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
@@ -47,27 +61,39 @@ public final class ClaimCommand {
                         .then(Commands.literal("list").executes(ClaimCommand::list))
                         .then(Commands.literal("info")
                                 .then(claimIdArgument().executes(ClaimCommand::info)))
+                        .then(Commands.literal("get").executes(ClaimCommand::get))
                         .then(Commands.literal("flag")
                                 .then(claimIdArgument()
                                         .then(Commands.argument("flag", StringArgumentType.word())
-                                                .suggests((ctx, builder) -> {
-                                                    builder.suggest("protectVanillaExplosions");
-                                                    builder.suggest("protectLibraryExplosions");
-                                                    builder.suggest("chunkloaded");
-                                                    builder.suggest("chunkloadable");
-                                                    return builder.buildFuture();
-                                                })
+                                                .suggests(FLAG_NAMES)
                                                 .then(Commands.argument("value", BoolArgumentType.bool())
                                                         .executes(ClaimCommand::flag)))))
                         .then(Commands.literal("rule")
                                 .then(claimIdArgument()
                                         .then(Commands.literal("clear").executes(ClaimCommand::clearRule))
                                         .then(Commands.argument("ruleId", ClaimRuleIdArgument.ruleId())
-                                                .executes(ClaimCommand::bindRule)))));
+                                                .executes(ClaimCommand::bindRule))))
+                        .then(modifySubtree()));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, String> claimIdArgument() {
         return Commands.argument("id", StringArgumentType.word()).suggests(CLAIM_IDS);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> modifySubtree() {
+        return Commands.literal("modify")
+                .then(claimIdArgument()
+                        .then(Commands.literal("color")
+                                .then(Commands.argument("color", ClaimColorArgument.color())
+                                        .executes(ClaimCommand::modifyColor)))
+                        .then(Commands.literal("rule")
+                                .then(Commands.literal("clear").executes(ClaimCommand::clearRule))
+                                .then(Commands.argument("ruleId", ClaimRuleIdArgument.ruleId())
+                                        .executes(ClaimCommand::bindRule)))
+                        .then(Commands.argument("flag", StringArgumentType.word())
+                                .suggests(FLAG_NAMES)
+                                .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .executes(ClaimCommand::flag))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> createSubtree() {
@@ -88,8 +114,12 @@ public final class ClaimCommand {
                 .then(Commands.argument("x1", ClaimCoordArgument.chunk(Axis.X))
                         .then(Commands.argument("z1", ClaimCoordArgument.chunk(Axis.Z))
                                 .then(Commands.argument("x2", ClaimCoordArgument.chunk(Axis.X))
-                                        .then(Commands.argument("z2", ClaimCoordArgument.chunk(Axis.Z))
-                                                .executes(withRule
+                                        .then(withOptionalColor(
+                                                Commands.argument("z2", ClaimCoordArgument.chunk(Axis.Z))
+                                                        .executes(withRule
+                                                                ? ClaimCommand::createChunkRuled
+                                                                : ClaimCommand::createChunk),
+                                                withRule
                                                         ? ClaimCommand::createChunkRuled
                                                         : ClaimCommand::createChunk)))));
     }
@@ -101,8 +131,12 @@ public final class ClaimCommand {
                                 .then(Commands.argument("z1", ClaimCoordArgument.block(Axis.Z))
                                         .then(Commands.argument("x2", ClaimCoordArgument.block(Axis.X))
                                                 .then(Commands.argument("y2", ClaimCoordArgument.block(Axis.Y))
-                                                        .then(Commands.argument("z2", ClaimCoordArgument.block(Axis.Z))
-                                                                .executes(withRule
+                                                        .then(withOptionalColor(
+                                                                Commands.argument("z2", ClaimCoordArgument.block(Axis.Z))
+                                                                        .executes(withRule
+                                                                                ? ClaimCommand::createBoxRuled
+                                                                                : ClaimCommand::createBox),
+                                                                withRule
                                                                         ? ClaimCommand::createBoxRuled
                                                                         : ClaimCommand::createBox)))))));
     }
@@ -114,10 +148,21 @@ public final class ClaimCommand {
                                 .then(Commands.argument("z1", ClaimCoordArgument.cubic(Axis.Z))
                                         .then(Commands.argument("x2", ClaimCoordArgument.cubic(Axis.X))
                                                 .then(Commands.argument("y2", ClaimCoordArgument.cubic(Axis.Y))
-                                                        .then(Commands.argument("z2", ClaimCoordArgument.cubic(Axis.Z))
-                                                                .executes(withRule
+                                                        .then(withOptionalColor(
+                                                                Commands.argument("z2", ClaimCoordArgument.cubic(Axis.Z))
+                                                                        .executes(withRule
+                                                                                ? ClaimCommand::createCubicRuled
+                                                                                : ClaimCommand::createCubic),
+                                                                withRule
                                                                         ? ClaimCommand::createCubicRuled
                                                                         : ClaimCommand::createCubic)))))));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, ClaimCoordArgument.Coord> withOptionalColor(
+            RequiredArgumentBuilder<CommandSourceStack, ClaimCoordArgument.Coord> lastCoord,
+            com.mojang.brigadier.Command<CommandSourceStack> execute) {
+        return lastCoord.then(Commands.literal("color")
+                .then(Commands.argument("color", ClaimColorArgument.color()).executes(execute)));
     }
 
     private static int createChunk(CommandContext<CommandSourceStack> context) {
@@ -203,17 +248,52 @@ public final class ClaimCommand {
                 return 0;
             }
         }
+        ColorArg color = optionalColor(context, source);
+        if (color.bad()) {
+            return 0;
+        }
         ResourceLocation dim = source.getLevel().dimension().location();
         AdminClaim claim = new AdminClaim(
                 id, dim, shape, x1, y1, z1, x2, y2, z2, true, true, false, true);
         if (stageRule != null && !stageRule.isBlank()) {
             claim.setStageRule(stageRule);
         }
+        if (color.present()) {
+            claim.setColor(color.argb());
+        }
         data.put(claim);
         AdminClaimChunkloads.refresh(server);
         net.unfamily.iskalib.network.IskaLibNetworking.syncAll(server);
         source.sendSuccess(() -> Component.translatable("commands.iska_lib.claim.created", id, shape.name().toLowerCase()), true);
         return 1;
+    }
+
+    private record ColorArg(boolean present, boolean bad, int argb) {
+        static ColorArg absent() {
+            return new ColorArg(false, false, 0);
+        }
+
+        static ColorArg fail() {
+            return new ColorArg(true, true, 0);
+        }
+
+        static ColorArg of(int argb) {
+            return new ColorArg(true, false, argb);
+        }
+    }
+
+    private static ColorArg optionalColor(CommandContext<CommandSourceStack> context, CommandSourceStack source) {
+        try {
+            String raw = ClaimColorArgument.getColor(context, "color");
+            try {
+                return ColorArg.of(ClaimColors.parse(raw));
+            } catch (IllegalArgumentException ignored) {
+                source.sendFailure(Component.translatable("commands.iska_lib.claim.bad_color", raw));
+                return ColorArg.fail();
+            }
+        } catch (IllegalArgumentException ignored) {
+            return ColorArg.absent();
+        }
     }
 
     private static int remove(CommandContext<CommandSourceStack> context) {
@@ -254,6 +334,23 @@ public final class ClaimCommand {
         return 1;
     }
 
+    private static int get(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        Vec3 pos = source.getPosition();
+        BlockPos block = new BlockPos(Mth.floor(pos.x), Mth.floor(pos.y), Mth.floor(pos.z));
+        ResourceLocation dim = source.getLevel().dimension().location();
+        List<AdminClaim> matches = AdminClaimSavedData.get(source.getServer()).matching(dim, block);
+        if (matches.isEmpty()) {
+            source.sendFailure(Component.translatable("commands.iska_lib.claim.get.empty"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("commands.iska_lib.claim.get.header", matches.size()), false);
+        for (AdminClaim claim : matches) {
+            source.sendSuccess(() -> Component.literal(claim.id()), false);
+        }
+        return matches.size();
+    }
+
     private static int flag(CommandContext<CommandSourceStack> context) {
         String id = StringArgumentType.getString(context, "id");
         String flag = StringArgumentType.getString(context, "flag");
@@ -279,6 +376,30 @@ public final class ClaimCommand {
         net.unfamily.iskalib.network.IskaLibNetworking.syncAll(server);
         context.getSource().sendSuccess(
                 () -> Component.translatable("commands.iska_lib.claim.flag_set", id, flag, value), true);
+        return 1;
+    }
+
+    private static int modifyColor(CommandContext<CommandSourceStack> context) {
+        String id = StringArgumentType.getString(context, "id");
+        CommandSourceStack source = context.getSource();
+        ColorArg color = optionalColor(context, source);
+        if (!color.present() || color.bad()) {
+            if (!color.present()) {
+                source.sendFailure(Component.translatable("commands.iska_lib.claim.bad_color", ""));
+            }
+            return 0;
+        }
+        MinecraftServer server = source.getServer();
+        AdminClaim claim = AdminClaimSavedData.get(server).get(id);
+        if (claim == null) {
+            source.sendFailure(Component.translatable("commands.iska_lib.claim.missing", id));
+            return 0;
+        }
+        claim.setColor(color.argb());
+        AdminClaimSavedData.get(server).put(claim);
+        net.unfamily.iskalib.network.IskaLibNetworking.syncAll(server);
+        String hex = ClaimColors.formatHex(color.argb());
+        source.sendSuccess(() -> Component.translatable("commands.iska_lib.claim.color_set", id, hex), true);
         return 1;
     }
 
@@ -362,6 +483,8 @@ public final class ClaimCommand {
                 + " chunkloadable="
                 + claim.chunkloadable()
                 + " stageRule="
-                + (rule == null || rule.isBlank() ? "-" : rule);
+                + (rule == null || rule.isBlank() ? "-" : rule)
+                + " color="
+                + ClaimColors.formatHex(claim.color());
     }
 }

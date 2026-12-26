@@ -97,5 +97,9 @@
   "commands.iska_lib.claim.rule_unknown": "Unknown claim stage rule '%s'.",
   "commands.iska_lib.claim.rule_set": "Claim '%s' bound to stage rule '%s'.",
   "commands.iska_lib.claim.rule_cleared": "Claim '%s' stage rule bind cleared.",
+  "commands.iska_lib.claim.bad_color": "Invalid claim color '%s' (use #RRGGBB, 0xRRGGBB, or a name such as dark_red).",
+  "commands.iska_lib.claim.color_set": "Claim '%s' color set to %s.",
+  "commands.iska_lib.claim.get.empty": "No admin claim covers this position.",
+  "commands.iska_lib.claim.get.header": "Admin claims at this position: %s",
   "commands.iska_lib.explosion.usage.bypass_claims": "- bypass_claims: Optional. Default false. When true, this explosion ignores claim protection."
 }

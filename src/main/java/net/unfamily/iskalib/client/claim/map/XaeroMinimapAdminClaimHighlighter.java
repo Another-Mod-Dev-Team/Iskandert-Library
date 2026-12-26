@@ -15,7 +15,8 @@ public final class XaeroMinimapAdminClaimHighlighter extends ChunkHighlighter {
 
     @Override
     public boolean regionHasHighlights(ResourceKey<Level> dimension, int regionX, int regionZ) {
-        return !ClientAdminClaimCache.inDimension(dimension).isEmpty();
+        return AdminClaimMapBootstrap.overlaysEnabled()
+                && ClientAdminClaimCache.regionHasClaim(dimension, regionX, regionZ, 8);
     }
 
     @Override

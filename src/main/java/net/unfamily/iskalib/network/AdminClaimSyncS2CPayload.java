@@ -47,7 +47,8 @@ public record AdminClaimSyncS2CPayload(List<Entry> claims) implements CustomPack
             int minZ,
             int maxX,
             int maxY,
-            int maxZ) {
+            int maxZ,
+            int color) {
         public static final StreamCodec<RegistryFriendlyByteBuf, Entry> STREAM_CODEC = StreamCodec.of(
                 (buf, entry) -> {
                     buf.writeUtf(entry.id());
@@ -59,6 +60,7 @@ public record AdminClaimSyncS2CPayload(List<Entry> claims) implements CustomPack
                     buf.writeVarInt(entry.maxX());
                     buf.writeVarInt(entry.maxY());
                     buf.writeVarInt(entry.maxZ());
+                    buf.writeInt(entry.color());
                 },
                 buf -> new Entry(
                         buf.readUtf(),
@@ -69,7 +71,8 @@ public record AdminClaimSyncS2CPayload(List<Entry> claims) implements CustomPack
                         buf.readVarInt(),
                         buf.readVarInt(),
                         buf.readVarInt(),
-                        buf.readVarInt()));
+                        buf.readVarInt(),
+                        buf.readInt()));
 
         public static Entry fromClaim(AdminClaim claim) {
             return new Entry(
@@ -81,7 +84,8 @@ public record AdminClaimSyncS2CPayload(List<Entry> claims) implements CustomPack
                     claim.minZ(),
                     claim.maxX(),
                     claim.maxY(),
-                    claim.maxZ());
+                    claim.maxZ(),
+                    claim.color());
         }
 
         public AdminClaimShape shapeEnum() {
@@ -89,40 +93,56 @@ public record AdminClaimSyncS2CPayload(List<Entry> claims) implements CustomPack
             return parsed != null ? parsed : AdminClaimShape.BOX;
         }
 
-        public int color() {
-            int hash = id.hashCode();
-            int r = 80 + (hash & 0x7F);
-            int g = 80 + ((hash >> 8) & 0x7F);
-            int b = 80 + ((hash >> 16) & 0x7F);
-            return 0xFF000000 | (r << 16) | (g << 8) | b;
-        }
-
         public boolean coversChunk(int chunkX, int chunkZ) {
             AdminClaimShape parsed = shapeEnum();
+            int x0 = Math.min(minX, maxX);
+            int x1 = Math.max(minX, maxX);
+            int z0 = Math.min(minZ, maxZ);
+            int z1 = Math.max(minZ, maxZ);
             if (parsed == AdminClaimShape.BOX) {
-                int minCx = minX >> 4;
-                int maxCx = maxX >> 4;
-                int minCz = minZ >> 4;
-                int maxCz = maxZ >> 4;
+                int minCx = x0 >> 4;
+                int maxCx = x1 >> 4;
+                int minCz = z0 >> 4;
+                int maxCz = z1 >> 4;
                 return chunkX >= minCx && chunkX <= maxCx && chunkZ >= minCz && chunkZ <= maxCz;
             }
-            return chunkX >= minX && chunkX <= maxX && chunkZ >= minZ && chunkZ <= maxZ;
+            return chunkX >= x0 && chunkX <= x1 && chunkZ >= z0 && chunkZ <= z1;
+        }
+
+        public boolean overlapsChunkRegion(int regionX, int regionZ, int regionChunks) {
+            int size = Math.max(1, regionChunks);
+            int minCx = regionX * size;
+            int maxCx = minCx + size - 1;
+            int minCz = regionZ * size;
+            int maxCz = minCz + size - 1;
+            for (int cx = minCx; cx <= maxCx; cx++) {
+                for (int cz = minCz; cz <= maxCz; cz++) {
+                    if (coversChunk(cx, cz)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         public int blockMinX() {
-            return shapeEnum() == AdminClaimShape.BOX ? minX : minX << 4;
+            int x0 = Math.min(minX, maxX);
+            return shapeEnum() == AdminClaimShape.BOX ? x0 : x0 << 4;
         }
 
         public int blockMaxX() {
-            return shapeEnum() == AdminClaimShape.BOX ? maxX : (maxX << 4) + 15;
+            int x1 = Math.max(minX, maxX);
+            return shapeEnum() == AdminClaimShape.BOX ? x1 : (x1 << 4) + 15;
         }
 
         public int blockMinZ() {
-            return shapeEnum() == AdminClaimShape.BOX ? minZ : minZ << 4;
+            int z0 = Math.min(minZ, maxZ);
+            return shapeEnum() == AdminClaimShape.BOX ? z0 : z0 << 4;
         }
 
         public int blockMaxZ() {
-            return shapeEnum() == AdminClaimShape.BOX ? maxZ : (maxZ << 4) + 15;
+            int z1 = Math.max(minZ, maxZ);
+            return shapeEnum() == AdminClaimShape.BOX ? z1 : (z1 << 4) + 15;
         }
     }
 }

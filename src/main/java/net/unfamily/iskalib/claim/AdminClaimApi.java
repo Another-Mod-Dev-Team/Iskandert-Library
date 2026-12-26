@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Public query API for admin internal claims (geometry, explosion flags, chunkload, stage-rule bind).
+ * Public query API for admin internal claims (geometry, explosion flags, chunkload, overlay color, stage-rule bind).
  */
 public final class AdminClaimApi {
     private AdminClaimApi() {}
