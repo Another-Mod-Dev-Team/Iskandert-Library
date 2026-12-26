@@ -6,6 +6,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.synchronization.SingletonArgumentInfo;
 import net.unfamily.iskalib.claim.ClaimColors;
 
 import java.util.Collection;
@@ -17,6 +19,9 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class ClaimColorArgument implements ArgumentType<String> {
     private static final Collection<String> EXAMPLES = List.of("dark_red", "red", "#3A7BD5", "0xFF0000");
+
+    public static final ArgumentTypeInfo<ClaimColorArgument, ?> INFO =
+            SingletonArgumentInfo.contextFree(ClaimColorArgument::color);
 
     private ClaimColorArgument() {}
 

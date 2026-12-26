@@ -6,6 +6,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
+import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+import net.minecraft.commands.synchronization.SingletonArgumentInfo;
 import net.unfamily.iskalib.claim.ClaimStageRuleHooks;
 
 import java.util.Collection;
@@ -17,6 +19,9 @@ import java.util.concurrent.CompletableFuture;
  */
 public final class ClaimRuleIdArgument implements ArgumentType<String> {
     private static final Collection<String> EXAMPLES = List.of("pack:mine_gate", "mine_gate");
+
+    public static final ArgumentTypeInfo<ClaimRuleIdArgument, ?> INFO =
+            SingletonArgumentInfo.contextFree(ClaimRuleIdArgument::ruleId);
 
     private ClaimRuleIdArgument() {}
 

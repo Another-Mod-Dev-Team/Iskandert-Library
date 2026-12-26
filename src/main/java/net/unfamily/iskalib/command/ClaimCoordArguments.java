@@ -8,7 +8,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.unfamily.iskalib.IskaLib;
 
 /**
- * Registers {@link ClaimCoordArgument} so clients can tab-complete looked-at coordinates.
+ * Registers custom claim argument types so the command tree can sync to clients.
  */
 public final class ClaimCoordArguments {
     private ClaimCoordArguments() {}
@@ -20,6 +20,12 @@ public final class ClaimCoordArguments {
         COMMAND_ARGUMENT_TYPES.register(
                 "claim_coord",
                 () -> ArgumentTypeInfos.registerByClass(ClaimCoordArgument.class, ClaimCoordArgument.INFO));
+        COMMAND_ARGUMENT_TYPES.register(
+                "claim_color",
+                () -> ArgumentTypeInfos.registerByClass(ClaimColorArgument.class, ClaimColorArgument.INFO));
+        COMMAND_ARGUMENT_TYPES.register(
+                "claim_rule_id",
+                () -> ArgumentTypeInfos.registerByClass(ClaimRuleIdArgument.class, ClaimRuleIdArgument.INFO));
     }
 
     public static void register(IEventBus modEventBus) {
