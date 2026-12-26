@@ -33,11 +33,15 @@ public final class JourneyMapAdminClaimOverlays {
         try {
             api.removeAll(IskaLib.MOD_ID);
             for (AdminClaimSyncS2CPayload.Entry claim : ClientAdminClaimCache.all()) {
+                int x0 = claim.blockMinX();
+                int z0 = claim.blockMinZ();
+                int x1 = claim.blockMaxX() + 1;
+                int z1 = claim.blockMaxZ() + 1;
                 MapPolygon polygon = new MapPolygon(
-                        new BlockPos(claim.blockMinX(), 64, claim.blockMinZ()),
-                        new BlockPos(claim.blockMaxX(), 64, claim.blockMinZ()),
-                        new BlockPos(claim.blockMaxX(), 64, claim.blockMaxZ()),
-                        new BlockPos(claim.blockMinX(), 64, claim.blockMaxZ()));
+                        new BlockPos(x0, 64, z1),
+                        new BlockPos(x1, 64, z1),
+                        new BlockPos(x1, 64, z0),
+                        new BlockPos(x0, 64, z0));
                 int color = claim.color();
                 ShapeProperties props = new ShapeProperties()
                         .setFillColor(color)

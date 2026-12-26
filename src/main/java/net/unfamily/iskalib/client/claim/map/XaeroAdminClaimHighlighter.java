@@ -16,16 +16,13 @@ public final class XaeroAdminClaimHighlighter extends ChunkHighlighter {
 
     @Override
     public int calculateRegionHash(ResourceKey<Level> dimension, int regionX, int regionZ) {
-        int hash = 1;
-        for (AdminClaimSyncS2CPayload.Entry claim : ClientAdminClaimCache.inDimension(dimension)) {
-            hash = 31 * hash + claim.id().hashCode();
-        }
-        return hash;
+        return ClientAdminClaimCache.regionHash(dimension, regionX, regionZ, 8);
     }
 
     @Override
     public boolean regionHasHighlights(ResourceKey<Level> dimension, int regionX, int regionZ) {
-        return !ClientAdminClaimCache.inDimension(dimension).isEmpty();
+        return AdminClaimMapBootstrap.overlaysEnabled()
+                && ClientAdminClaimCache.regionHasClaim(dimension, regionX, regionZ, 8);
     }
 
     @Override

@@ -66,6 +66,31 @@ public final class ClientAdminClaimCache {
         return null;
     }
 
+    public static boolean regionHasClaim(ResourceKey<Level> dimension, int regionX, int regionZ, int regionChunks) {
+        for (AdminClaimSyncS2CPayload.Entry entry : inDimension(dimension)) {
+            if (entry.overlapsChunkRegion(regionX, regionZ, regionChunks)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static int regionHash(ResourceKey<Level> dimension, int regionX, int regionZ, int regionChunks) {
+        int hash = 1;
+        for (AdminClaimSyncS2CPayload.Entry claim : inDimension(dimension)) {
+            if (!claim.overlapsChunkRegion(regionX, regionZ, regionChunks)) {
+                continue;
+            }
+            hash = 31 * hash + claim.id().hashCode();
+            hash = 31 * hash + claim.minX();
+            hash = 31 * hash + claim.minZ();
+            hash = 31 * hash + claim.maxX();
+            hash = 31 * hash + claim.maxZ();
+            hash = 31 * hash + claim.color();
+        }
+        return hash;
+    }
+
     public static ResourceKey<Level> dimensionKey(String raw) {
         return ResourceKey.create(Registries.DIMENSION, Identifier.parse(raw));
     }

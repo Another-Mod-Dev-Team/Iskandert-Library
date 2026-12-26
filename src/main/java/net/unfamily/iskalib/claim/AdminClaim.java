@@ -24,6 +24,8 @@ public final class AdminClaim {
     private boolean chunkloadable;
     /** Another Stages lock-rule id bound by command. Empty = no command bind. */
     private String stageRule = "";
+    /** Explicit overlay color. {@code null} = historical id-hash color. */
+    private Integer color;
 
     public AdminClaim(
             String id,
@@ -130,6 +132,18 @@ public final class AdminClaim {
         this.stageRule = value == null ? "" : value.trim();
     }
 
+    public int color() {
+        return color != null ? color : ClaimColors.hashColor(id);
+    }
+
+    public boolean hasCustomColor() {
+        return color != null;
+    }
+
+    public void setColor(Integer value) {
+        this.color = value;
+    }
+
     public boolean contains(Identifier dim, BlockPos pos) {
         if (dim == null || pos == null || !dimension.equals(dim)) {
             return false;
@@ -173,6 +187,9 @@ public final class AdminClaim {
         if (stageRule != null && !stageRule.isBlank()) {
             tag.putString("stageRule", stageRule);
         }
+        if (color != null) {
+            tag.putInt("color", color);
+        }
         return tag;
     }
 
@@ -197,6 +214,7 @@ public final class AdminClaim {
                 tag.getBoolean("chunkloaded").orElse(false),
                 tag.getBoolean("chunkloadable").orElse(true));
         claim.setStageRule(tag.getString("stageRule").orElse(""));
+        tag.getInt("color").ifPresent(claim::setColor);
         return claim;
     }
 }

@@ -96,5 +96,9 @@
   "commands.iska_lib.claim.rule_needs_as": "Per agganciare una regola stage al claim serve Another Stages.",
   "commands.iska_lib.claim.rule_unknown": "Regola stage claim sconosciuta '%s'.",
   "commands.iska_lib.claim.rule_set": "Claim '%s' agganciato alla regola stage '%s'.",
-  "commands.iska_lib.claim.rule_cleared": "Bind regola stage del claim '%s' rimosso."
+  "commands.iska_lib.claim.rule_cleared": "Bind regola stage del claim '%s' rimosso.",
+  "commands.iska_lib.claim.bad_color": "Colore claim non valido '%s' (usa #RRGGBB, 0xRRGGBB o un nome come dark_red).",
+  "commands.iska_lib.claim.color_set": "Colore del claim '%s' impostato a %s.",
+  "commands.iska_lib.claim.get.empty": "Nessun claim admin copre questa posizione.",
+  "commands.iska_lib.claim.get.header": "Claim admin in questa posizione: %s"
 }
