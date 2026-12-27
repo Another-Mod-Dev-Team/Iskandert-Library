@@ -27,16 +27,7 @@ public final class XaeroMinimapAdminClaimHighlighter extends ChunkHighlighter {
 
     @Override
     protected int[] getColors(ResourceKey<Level> dimension, int chunkX, int chunkZ) {
-        AdminClaimSyncS2CPayload.Entry claim = ClientAdminClaimCache.coveringChunk(dimension, chunkX, chunkZ);
-        if (claim == null) {
-            return null;
-        }
-        int fill = (claim.color() & 0x00FFFFFF) | 0x55000000;
-        int[] colors = new int[5];
-        for (int i = 0; i < colors.length; i++) {
-            colors[i] = fill;
-        }
-        return colors;
+        return XaeroClaimHighlight.colors(dimension, chunkX, chunkZ);
     }
 
     @Override

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Skips Xaero overlay mixins when the matching map mod is absent.
+ * Skips map overlay mixins when the matching map mod is absent.
  */
 public final class IskaLibMixinPlugin implements IMixinConfigPlugin {
     @Override
@@ -27,6 +27,14 @@ public final class IskaLibMixinPlugin implements IMixinConfigPlugin {
         }
         if (mixinClassName.endsWith("XaeroMinimapHighlighterMixin")) {
             return isModLoaded("xaerominimap");
+        }
+        if (mixinClassName.endsWith("AtlasWorldMapScreenMixin")
+                || mixinClassName.endsWith("AtlasClaimsLinkMixin")) {
+            return isModLoaded("embersatlas");
+        }
+        if (mixinClassName.endsWith("FtbRegionMapPanelMixin")
+                || mixinClassName.endsWith("FtbChunksClientMinimapMixin")) {
+            return isModLoaded("ftbchunks");
         }
         return true;
     }

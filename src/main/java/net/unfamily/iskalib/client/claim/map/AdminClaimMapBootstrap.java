@@ -38,6 +38,15 @@ public final class AdminClaimMapBootstrap {
                 IskaLib.LOGGER.debug("FTB Chunks admin claim layer unavailable: {}", t.getMessage());
             }
         }
+        if (ModList.get().isLoaded("xaeroworldmap") || ModList.get().isLoaded("xaerominimap")) {
+            try {
+                Class.forName("net.unfamily.iskalib.client.claim.map.XaeroAdminClaimRefresh")
+                        .getMethod("install")
+                        .invoke(null);
+            } catch (Throwable t) {
+                IskaLib.LOGGER.debug("Xaero admin claim refresh unavailable: {}", t.getMessage());
+            }
+        }
     }
 
     public static boolean overlaysEnabled() {
