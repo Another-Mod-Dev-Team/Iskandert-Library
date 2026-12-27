@@ -101,5 +101,8 @@
   "commands.iska_lib.claim.color_set": "Colore del claim '%s' impostato a %s.",
   "commands.iska_lib.claim.get.empty": "Nessun claim admin copre questa posizione.",
   "commands.iska_lib.claim.get.header": "Claim admin in questa posizione: %s",
+  "commands.iska_lib.claim.show.need_player": "Solo un giocatore può attivare la visione dei claim nascosti.",
+  "commands.iska_lib.claim.show.on": "I claim nascosti dalle stage rule sono ora visibili sulle tue mappe.",
+  "commands.iska_lib.claim.show.off": "I claim nascosti dalle stage rule sono di nuovo nascosti sulle tue mappe.",
   "commands.iska_lib.explosion.usage.bypass_claims": "- bypass_claims: Opzionale. Default false. Se true, questa esplosione ignora la protezione dei claim."
 }
