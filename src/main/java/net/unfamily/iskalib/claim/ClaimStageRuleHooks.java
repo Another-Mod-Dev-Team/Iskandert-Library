@@ -18,6 +18,14 @@ public final class ClaimStageRuleHooks {
 
         /** True when {@code ruleId} is a loaded Another Stages claim lock rule. */
         boolean isKnownRule(String ruleId);
+
+        /**
+         * True when a claim bound to a stage rule is hidden from map overlays.
+         * Default false: claims stay visible.
+         */
+        default boolean isClaimMapHidden(String claimId) {
+            return false;
+        }
     }
 
     private static volatile @Nullable Listener listener;
@@ -50,5 +58,13 @@ public final class ClaimStageRuleHooks {
         }
         Listener current = listener;
         return current != null && current.isKnownRule(ruleId.trim());
+    }
+
+    public static boolean isClaimMapHidden(@Nullable String claimId) {
+        if (claimId == null || claimId.isBlank()) {
+            return false;
+        }
+        Listener current = listener;
+        return current != null && current.isClaimMapHidden(claimId.trim());
     }
 }

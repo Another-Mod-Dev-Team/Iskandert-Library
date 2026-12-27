@@ -23,8 +23,11 @@ import net.unfamily.iskalib.claim.AdminClaimChunkloads;
 import net.unfamily.iskalib.claim.AdminClaimSavedData;
 import net.unfamily.iskalib.claim.AdminClaimShape;
 import net.unfamily.iskalib.claim.ClaimColors;
+import net.unfamily.iskalib.claim.ClaimMapVisibility;
+import net.unfamily.iskalib.claim.ClaimShowHidden;
 import net.unfamily.iskalib.claim.ClaimStageRuleHooks;
 import net.unfamily.iskalib.claim.CubicClaimSupport;
+import net.minecraft.server.level.ServerPlayer;
 import net.unfamily.iskalib.command.ClaimCoordArgument.Axis;
 
 import java.util.List;
@@ -65,6 +68,10 @@ public final class ClaimCommand {
                         .then(Commands.literal("info")
                                 .then(claimIdArgument().executes(ClaimCommand::info)))
                         .then(Commands.literal("get").executes(ClaimCommand::get))
+                        .then(Commands.literal("show")
+                                .executes(ClaimCommand::showToggle)
+                                .then(Commands.argument("value", BoolArgumentType.bool())
+                                        .executes(ClaimCommand::showSet)))
                         .then(Commands.literal("flag")
                                 .then(claimIdArgument()
                                         .then(Commands.argument("flag", StringArgumentType.word())
@@ -446,6 +453,30 @@ public final class ClaimCommand {
         return 1;
     }
 
+    private static int showToggle(CommandContext<CommandSourceStack> context) {
+        return show(context, null);
+    }
+
+    private static int showSet(CommandContext<CommandSourceStack> context) {
+        return show(context, BoolArgumentType.getBool(context, "value"));
+    }
+
+    private static int show(CommandContext<CommandSourceStack> context, Boolean value) {
+        CommandSourceStack source = context.getSource();
+        if (!(source.getEntity() instanceof ServerPlayer player)) {
+            source.sendFailure(Component.translatable("commands.iska_lib.claim.show.need_player"));
+            return 0;
+        }
+        boolean next = value != null ? value : !ClaimShowHidden.isEnabled(player);
+        ClaimShowHidden.setEnabled(player, next);
+        net.unfamily.iskalib.network.IskaLibNetworking.syncTo(player);
+        source.sendSuccess(
+                () -> Component.translatable(
+                        next ? "commands.iska_lib.claim.show.on" : "commands.iska_lib.claim.show.off"),
+                false);
+        return 1;
+    }
+
     private static int validateRule(CommandSourceStack source, String ruleId) {
         if (!ClaimStageRuleHooks.available()) {
             source.sendFailure(Component.translatable("commands.iska_lib.claim.rule_needs_as"));
@@ -488,6 +519,8 @@ public final class ClaimCommand {
                 + " stageRule="
                 + (rule == null || rule.isBlank() ? "-" : rule)
                 + " color="
-                + ClaimColors.formatHex(claim.color());
+                + ClaimColors.formatHex(claim.color())
+                + " mapVisible="
+                + !ClaimMapVisibility.hiddenFromMaps(claim);
     }
 }

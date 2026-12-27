@@ -10,6 +10,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.unfamily.iskalib.IskaLib;
 import net.unfamily.iskalib.claim.AdminClaimApi;
+import net.unfamily.iskalib.claim.ClaimMapVisibility;
 
 @EventBusSubscriber(modid = IskaLib.MOD_ID)
 public final class IskaLibNetworking {
@@ -45,16 +46,17 @@ public final class IskaLibNetworking {
             return;
         }
         PacketDistributor.sendToPlayer(
-                player, AdminClaimSyncS2CPayload.fromClaims(AdminClaimApi.all(player.level().getServer())));
+                player,
+                AdminClaimSyncS2CPayload.fromClaims(
+                        ClaimMapVisibility.visibleTo(player, AdminClaimApi.all(player.level().getServer()))));
     }
 
     public static void syncAll(MinecraftServer server) {
         if (server == null) {
             return;
         }
-        AdminClaimSyncS2CPayload payload = AdminClaimSyncS2CPayload.fromClaims(AdminClaimApi.all(server));
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            PacketDistributor.sendToPlayer(player, payload);
+            syncTo(player);
         }
     }
 }

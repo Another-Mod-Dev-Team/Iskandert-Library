@@ -100,5 +100,8 @@
   "commands.iska_lib.claim.bad_color": "Invalid claim color '%s' (use #RRGGBB, 0xRRGGBB, or a name such as dark_red).",
   "commands.iska_lib.claim.color_set": "Claim '%s' color set to %s.",
   "commands.iska_lib.claim.get.empty": "No admin claim covers this position.",
-  "commands.iska_lib.claim.get.header": "Admin claims at this position: %s"
+  "commands.iska_lib.claim.get.header": "Admin claims at this position: %s",
+  "commands.iska_lib.claim.show.need_player": "Only a player can toggle hidden claim map visibility.",
+  "commands.iska_lib.claim.show.on": "Hidden stage-rule claims are now visible on your maps.",
+  "commands.iska_lib.claim.show.off": "Hidden stage-rule claims are now hidden on your maps."
 }
