@@ -69,8 +69,8 @@ public final class IskaLibConfig {
 
     public static final ModConfigSpec.BooleanValue MAP_OVERLAYS_ENABLED = BUILDER
             .comment(
-                    "When true (default), clients draw Library admin claims on JourneyMap, Xaero, and FTB Chunks maps.",
-                    "External claim mods are never redrawn on other maps. Xaero mixins honour this flag.")
+                    "When true (default), clients draw Library admin claims on JourneyMap, Xaero, FTB Chunks, and Ember's Atlas maps.",
+                    "External claim mods are never redrawn on other maps. Xaero and Atlas mixins honour this flag.")
             .define("mapOverlaysEnabled", true);
 
     static {

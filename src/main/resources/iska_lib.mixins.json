@@ -9,7 +9,10 @@
   ],
   "client": [
     "client.XaeroWorldMapHighlighterMixin",
-    "client.XaeroMinimapHighlighterMixin"
+    "client.XaeroMinimapHighlighterMixin",
+    "client.AtlasWorldMapScreenMixin",
+    "client.AtlasClaimsLinkMixin",
+    "client.FtbRegionMapPanelMixin"
   ],
   "minVersion": "0.8"
 }

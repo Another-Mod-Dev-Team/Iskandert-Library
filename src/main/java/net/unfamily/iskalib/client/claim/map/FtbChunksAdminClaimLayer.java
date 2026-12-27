@@ -6,17 +6,15 @@ import dev.ftb.mods.ftbchunks.api.neoforge.FTBChunksClientEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.Mth;
 import net.neoforged.neoforge.common.NeoForge;
 import net.unfamily.iskalib.IskaLib;
-import net.unfamily.iskalib.client.claim.ClientAdminClaimCache;
-import net.unfamily.iskalib.network.AdminClaimSyncS2CPayload;
 import org.joml.Matrix3x2fStack;
 
 /**
- * Draws Library admin claims on the FTB Chunks minimap. Large-map polygon drawing
- * is not exposed by the FTB client API; waypoints/icons are not used as a substitute
- * for other mods' claims.
+ * Draws Library admin claims on the FTB Chunks minimap. Pose matches the terrain
+ * layer: origin is the minimap centre, then rotation plus a shift to the top-left.
+ * Large-map drawing is a mixin on {@code RegionMapPanel}.
  */
 public final class FtbChunksAdminClaimLayer implements MinimapLayerRenderer {
     private FtbChunksAdminClaimLayer() {}
@@ -37,22 +35,25 @@ public final class FtbChunksAdminClaimLayer implements MinimapLayerRenderer {
     }
 
     @Override
-    public void extractLayer(GuiGraphicsExtractor graphics, Matrix3x2fStack pose, MinimapRenderContext context) {
+    public void extractLayer(GuiGraphicsExtractor graphics, Matrix3x2fStack poseStack, MinimapRenderContext ctx) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || context == null) {
+        if (mc.level == null || ctx == null || poseStack == null || graphics == null) {
             return;
         }
-        Vec3 player = context.playerPos();
-        int size = context.size();
-        float scale = Math.max(0.01f, context.scale() * Math.max(0.01f, context.zoom()));
-        int half = size / 2;
-        for (AdminClaimSyncS2CPayload.Entry claim : ClientAdminClaimCache.inDimension(mc.level.dimension())) {
-            int x0 = half + Math.round((claim.blockMinX() - (float) player.x) * scale);
-            int z0 = half + Math.round((claim.blockMinZ() - (float) player.z) * scale);
-            int x1 = half + Math.round((claim.blockMaxX() + 1 - (float) player.x) * scale);
-            int z1 = half + Math.round((claim.blockMaxZ() + 1 - (float) player.z) * scale);
-            int color = (claim.color() & 0x00FFFFFF) | 0x55000000;
-            graphics.fill(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), color);
-        }
+        int size = ctx.size();
+        poseStack.pushMatrix();
+        poseStack.rotate(ctx.rotation() + Mth.PI);
+        poseStack.translate(-size / 2f, -size / 2f);
+        // Scissor is pose-transformed on 26.1.2; clip in minimap-local space.
+        graphics.enableScissor(0, 0, size, size);
+        FtbAdminClaimOverlay.drawMinimap(
+                graphics,
+                size,
+                ctx.scale() * ctx.zoom(),
+                ctx.playerPos().x,
+                ctx.playerPos().z,
+                mc.level.dimension());
+        graphics.disableScissor();
+        poseStack.popMatrix();
     }
 }

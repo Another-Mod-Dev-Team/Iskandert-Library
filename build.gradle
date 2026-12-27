@@ -176,6 +176,7 @@ dependencies {
     compileOnly "xaero.minimap:xaerominimap-neoforge-26.1.2:26.6.1"
     localRuntime "xaero.minimap:xaerominimap-neoforge-26.1.2:26.6.1"
     localRuntime "xaero.lib:xaerolib-neoforge-26.1.2:1.8.3"
+    compileOnly "dev.tysontheember.embersatlas:embersatlas-neoforge-26.1:1.2.1"
     localRuntime "dev.tysontheember.embersatlas:embersatlas-neoforge-26.1:1.2.1"
 
     // Optional Ember's Questing — stage/currency tasks and rewards

@@ -47,10 +47,16 @@ public final class ClientAdminClaimCache {
         if (dimension == null) {
             return List.of();
         }
-        Identifier id = dimension.identifier();
+        return inDimension(dimension.identifier());
+    }
+
+    public static List<AdminClaimSyncS2CPayload.Entry> inDimension(Identifier id) {
+        if (id == null) {
+            return List.of();
+        }
         List<AdminClaimSyncS2CPayload.Entry> out = new ArrayList<>();
         for (AdminClaimSyncS2CPayload.Entry entry : CLAIMS) {
-            if (id.toString().equals(entry.dimension())) {
+            if (sameDimension(id, entry.dimension())) {
                 out.add(entry);
             }
         }
@@ -64,6 +70,16 @@ public final class ClientAdminClaimCache {
             }
         }
         return null;
+    }
+
+    public static List<AdminClaimSyncS2CPayload.Entry> coveringChunk(Identifier dimension, int chunkX, int chunkZ) {
+        List<AdminClaimSyncS2CPayload.Entry> out = new ArrayList<>();
+        for (AdminClaimSyncS2CPayload.Entry entry : inDimension(dimension)) {
+            if (entry.coversChunk(chunkX, chunkZ)) {
+                out.add(entry);
+            }
+        }
+        return out;
     }
 
     public static boolean regionHasClaim(ResourceKey<Level> dimension, int regionX, int regionZ, int regionChunks) {
@@ -93,5 +109,19 @@ public final class ClientAdminClaimCache {
 
     public static ResourceKey<Level> dimensionKey(String raw) {
         return ResourceKey.create(Registries.DIMENSION, Identifier.parse(raw));
+    }
+
+    private static boolean sameDimension(Identifier id, String raw) {
+        if (id == null || raw == null || raw.isBlank()) {
+            return false;
+        }
+        if (id.toString().equals(raw)) {
+            return true;
+        }
+        try {
+            return id.equals(Identifier.parse(raw));
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }
