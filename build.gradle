@@ -31,6 +31,14 @@ repositories {
         url = 'https://www.cursemaven.com'
         content { includeGroup 'curse.maven' }
     }
+    maven {
+        name = 'Latvian'
+        url = 'https://maven.latvian.dev/releases'
+        content {
+            includeGroup 'dev.latvian.mods'
+            includeGroup 'dev.latvian.apps'
+        }
+    }
     // Soft-deps prepared for later integrations (Xaero / OPAC).
     maven {
         url = 'https://chocolateminecraft.com/maven'
@@ -186,6 +194,11 @@ dependencies {
 
     // Optional AE2 — Pattern Encoding tab arrows (soft dep)
     compileOnly "curse.maven:applied-energistics-2-223794:${ae2_file_id}"
+
+    // Optional KubeJS — IskaLib.message() binding (soft; plugin loaded only when kubejs is present)
+    compileOnly "dev.latvian.mods:kubejs-neoforge:26.1.2-8.0.8"
+    localRuntime "curse.maven:kubejs-238086:9396057"
+    localRuntime "dev.latvian.apps:tiny-java-server:1.0.0-build.45"
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
