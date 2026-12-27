@@ -14,6 +14,14 @@ group = mod_group_id
 repositories {
     maven { url = 'https://www.cursemaven.com' }
     maven { url = 'https://maven.ftb.dev/releases' }
+    maven {
+        name = 'Latvian'
+        url = 'https://maven.latvian.dev/releases'
+        content {
+            includeGroup 'dev.latvian.mods'
+            includeGroup 'dev.latvian.apps'
+        }
+    }
     maven { url = 'https://maven.architectury.dev/' }
     maven { name = 'Maven Central'; url = 'https://repo1.maven.org/maven2' }
     maven {
@@ -154,6 +162,10 @@ dependencies {
 
     // Optional AE2 — Pattern Encoding tab arrows (soft dep)
     compileOnly "curse.maven:applied-energistics-2-223794:${ae2_file_id}"
+
+    // Optional KubeJS — IskaLib.message() binding (soft; plugin loaded only when kubejs is present)
+    compileOnly "curse.maven:kubejs-238086:8843626"
+    localRuntime "curse.maven:kubejs-238086:8843626"
 }
 
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
