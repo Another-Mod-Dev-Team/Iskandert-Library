@@ -15,10 +15,13 @@ public final class IrisShaderCompat {
     private IrisShaderCompat() {}
 
     /**
-     * POSITION_COLOR quads that Iris can shade. Debug filled boxes are not reliably overridden.
+     * Area borders emit {@code LevelRenderer.addChainedFilledBoxVertices}, which is a
+     * {@code TRIANGLE_STRIP}. {@code debugFilledBox()} matches that mode and uses
+     * {@code POSITION_COLOR}; Iris 1.21.1 already overrides {@code getPositionColorShader()}.
+     * Vanilla {@code lightning()} is {@code QUADS}, so the strip vertices become scrambled faces.
      */
     public static RenderType overlayQuads() {
-        return isShaderPackInUse() ? RenderType.lightning() : RenderType.debugFilledBox();
+        return RenderType.debugFilledBox();
     }
 
     public static boolean isShaderPackInUse() {
