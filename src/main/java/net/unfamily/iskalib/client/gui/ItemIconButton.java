@@ -25,6 +25,8 @@ public class ItemIconButton extends Button {
     /** Optional dynamic overlay (e.g. redstone_gui.png for HIGH mode), drawn instead of the item when non-null. */
     @Nullable
     private Supplier<Identifier> overlayTexture;
+    /** When true, the item icon is drawn first and the overlay texture is blit on top of it. */
+    private boolean overlayOverItem;
     /**
      * Optional letter/label drawn when no item/texture icon is present (factory face overview).
      * Must use opaque ARGB via {@link GuiTextColors} when rendered.
@@ -67,6 +69,12 @@ public class ItemIconButton extends Button {
      */
     public ItemIconButton overlayTexture(Supplier<Identifier> overlay) {
         this.overlayTexture = overlay;
+        return this;
+    }
+
+    /** Draw the item icon under {@link #overlayTexture} instead of replacing it. */
+    public ItemIconButton overlayOverItem(boolean overlayOverItem) {
+        this.overlayOverItem = overlayOverItem;
         return this;
     }
 
@@ -162,13 +170,8 @@ public class ItemIconButton extends Button {
         int iy = getY() + (getHeight() - iconSize) / 2;
         boolean drewIcon = false;
         Identifier overlay = overlayTexture != null ? overlayTexture.get() : null;
-        if (overlay != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, overlay, ix, iy, 0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
-            drewIcon = true;
-        } else if (textureIcon != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, textureIcon, ix, iy, 0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
-            drewIcon = true;
-        } else {
+        boolean drawItem = overlay == null || overlayOverItem;
+        if (drawItem && textureIcon == null) {
             ItemStack stack = itemIcon.get();
             if (!stack.isEmpty()) {
                 graphics.pose().pushMatrix();
@@ -183,6 +186,13 @@ public class ItemIconButton extends Button {
                 graphics.pose().popMatrix();
                 drewIcon = true;
             }
+        }
+        if (overlay != null) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, overlay, ix, iy, 0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
+            drewIcon = true;
+        } else if (textureIcon != null) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, textureIcon, ix, iy, 0.0F, 0.0F, iconSize, iconSize, iconSize, iconSize);
+            drewIcon = true;
         }
         if (!drewIcon && labelSupplier != null) {
             String label = labelSupplier.get();
