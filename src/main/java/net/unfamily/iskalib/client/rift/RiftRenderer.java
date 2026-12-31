@@ -24,7 +24,6 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.unfamily.iskalib.IskaLib;
 import net.unfamily.iskalib.flux.IskaLibParticles;
 import net.unfamily.iskalib.rift.RiftDebugPose;
-import net.unfamily.iskalib.rift.RiftDebugStore;
 
 import java.util.List;
 
@@ -36,6 +35,7 @@ import java.util.List;
 public final class RiftRenderer {
     private static final Identifier SHADER = Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "core/rift");
     private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "pipeline/rift");
+    private static final Identifier RIM_PIPELINE_ID = Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "pipeline/rift_rim");
     private static final int SEGMENTS = 96;
     private static final int RADIAL = 64;
     private static final float HEIGHT = 2.55f;
@@ -54,26 +54,38 @@ public final class RiftRenderer {
     private static final float[] DARK_RIM = {0.16f, 0.46f, 0.64f};
 
     private static RenderPipeline riftPipeline;
+    private static RenderPipeline riftRimPipeline;
     private static RenderType riftDrawType;
+    private static RenderType riftRimDrawType;
     private static boolean customTypeFailed;
     private static long lastParticleTick = Long.MIN_VALUE;
 
     private RiftRenderer() {}
 
     public static void registerPipeline(RegisterRenderPipelinesEvent event) {
-        riftPipeline = RenderPipeline.builder()
-                .withLocation(PIPELINE_ID)
+        // Opaque core writes depth so the world behind the body stays hidden.
+        riftPipeline = riftPipelineBuilder(PIPELINE_ID, false).build();
+        // Outer halo stays blended and does not write depth.
+        riftRimPipeline = riftPipelineBuilder(RIM_PIPELINE_ID, true).build();
+        event.registerPipeline(riftPipeline);
+        event.registerPipeline(riftRimPipeline);
+    }
+
+    private static RenderPipeline.Builder riftPipelineBuilder(Identifier id, boolean translucentRim) {
+        return RenderPipeline.builder()
+                .withLocation(id)
                 .withVertexShader(SHADER)
                 .withFragmentShader(SHADER)
                 .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
                 .withUniform("Projection", UniformType.UNIFORM_BUFFER)
                 .withUniform("Globals", UniformType.UNIFORM_BUFFER)
-                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withColorTargetState(
+                        translucentRim
+                                ? new ColorTargetState(BlendFunction.TRANSLUCENT)
+                                : ColorTargetState.DEFAULT)
                 .withCull(false)
                 .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-                .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
-                .build();
-        event.registerPipeline(riftPipeline);
+                .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, !translucentRim));
     }
 
     public static void render(RenderLevelStageEvent.AfterTranslucentBlocks event) {
@@ -96,28 +108,40 @@ public final class RiftRenderer {
         PoseStack.Pose pose = poseStack.last();
 
         boolean irisPack = IrisShaderCompat.isShaderPackInUse();
-        // Keep the custom rift pipeline with a pack: it is POSITION_COLOR and declares no Sampler1.
-        RenderType customType = customDrawType();
-        boolean useCustom = customType != null;
+        // Keep the custom rift pipelines with a pack: they are POSITION_COLOR and declare no Sampler1.
+        RenderType customCore = customDrawType(false);
+        RenderType customRim = customDrawType(true);
+        boolean useCustom = customCore != null && customRim != null;
         if (irisPack && !useCustom) {
             poseStack.popPose();
             return;
         }
-        RenderType type = useCustom ? customType : RenderTypes.debugQuads();
+        RenderType coreType = useCustom ? customCore : RenderTypes.debugQuads();
+        RenderType rimType = useCustom ? customRim : RenderTypes.debugQuads();
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         try {
-            VertexConsumer consumer = buffers.getBuffer(type);
             boolean drew = false;
+            VertexConsumer coreConsumer = buffers.getBuffer(coreType);
             for (RiftDebugPose rift : rifts) {
                 if (!dimension.equals(rift.dimension())) {
                     continue;
                 }
-                emitRift(consumer, pose, rift, useCustom, cam, time);
+                emitRift(coreConsumer, pose, rift, useCustom, cam, time, false);
                 drew = true;
             }
             if (drew) {
-                buffers.endBatch(type);
+                buffers.endBatch(coreType);
+            }
+            if (drew) {
+                VertexConsumer rimConsumer = buffers.getBuffer(rimType);
+                for (RiftDebugPose rift : rifts) {
+                    if (!dimension.equals(rift.dimension())) {
+                        continue;
+                    }
+                    emitRift(rimConsumer, pose, rift, useCustom, cam, time, true);
+                }
+                buffers.endBatch(rimType);
             }
         } catch (Throwable ignored) {
             // Shader-pack pipelines can reject custom or fallback draws; never crash the client.
@@ -126,22 +150,28 @@ public final class RiftRenderer {
         }
     }
 
-    private static RenderType customDrawType() {
+    private static RenderType customDrawType(boolean rim) {
         if (customTypeFailed) {
             return null;
         }
-        if (riftDrawType != null) {
-            return riftDrawType;
+        RenderType cached = rim ? riftRimDrawType : riftDrawType;
+        if (cached != null) {
+            return cached;
         }
-        RenderPipeline pipeline = riftPipeline;
+        RenderPipeline pipeline = rim ? riftRimPipeline : riftPipeline;
         if (pipeline == null) {
             customTypeFailed = true;
             return null;
         }
         try {
             RenderSetup setup = RenderSetup.builder(pipeline).createRenderSetup();
-            riftDrawType = RenderType.create("iska_lib/rift", setup);
-            return riftDrawType;
+            RenderType created = RenderType.create(rim ? "iska_lib/rift_rim" : "iska_lib/rift", setup);
+            if (rim) {
+                riftRimDrawType = created;
+            } else {
+                riftDrawType = created;
+            }
+            return created;
         } catch (Throwable ignored) {
             customTypeFailed = true;
             return null;
@@ -154,8 +184,9 @@ public final class RiftRenderer {
             RiftDebugPose rift,
             boolean customUv,
             Vec3 cam,
-            float time) {
-        float yaw = (float) Math.toRadians(RiftDebugStore.yawFromPosition(rift.x(), rift.y(), rift.z()));
+            float time,
+            boolean rimShell) {
+        float yaw = (float) Math.toRadians(rift.yaw());
         float rightX = (float) Math.cos(yaw);
         float rightZ = (float) Math.sin(yaw);
         float fwdX = -rightZ;
@@ -168,21 +199,18 @@ public final class RiftRenderer {
         float camX = (float) cam.x;
         float camY = (float) cam.y;
         float camZ = (float) cam.z;
+        float scale = rimShell ? RIM_SCALE : CORE_SCALE;
+        float fresnelScale = rimShell ? 1.0f : 0.55f;
 
-        Vec[][] core = new Vec[SEGMENTS + 1][RADIAL];
-        Vec[][] rim = new Vec[SEGMENTS + 1][RADIAL];
-        float[][] coreU = new float[SEGMENTS + 1][RADIAL];
+        Vec[][] rings = new Vec[SEGMENTS + 1][RADIAL];
         float[][] rimU = new float[SEGMENTS + 1][RADIAL];
         for (int i = 0; i <= SEGMENTS; i++) {
             float t = i / (float) SEGMENTS;
-            core[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, CORE_SCALE, time);
-            rim[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, RIM_SCALE, time);
-            fillFresnel(core[i], coreU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 0.55f, time);
-            fillFresnel(rim[i], rimU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 1.0f, time);
+            rings[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, scale, time);
+            fillFresnel(rings[i], rimU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, fresnelScale, time);
         }
 
-        emitShell(consumer, pose, core, coreU, customUv, 0.0f, corruption, false);
-        emitShell(consumer, pose, rim, rimU, customUv, 1.0f, corruption, true);
+        emitShell(consumer, pose, rings, rimU, customUv, rimShell ? 1.0f : 0.0f, corruption, rimShell);
     }
 
     private static void fillFresnel(
@@ -298,7 +326,7 @@ public final class RiftRenderer {
         float[] mid = mixRgb(HEALTHY_MID, DARK_MID, vis);
         float[] rim = mixRgb(HEALTHY_RIM, DARK_RIM, vis);
         float[] rgb = rimShell ? mixRgb(mid, rim, u) : mixRgb(core, mid, u * 0.45f);
-        float alpha = rimShell ? 0.08f + 0.62f * u : 0.98f;
+        float alpha = rimShell ? 0.08f + 0.62f * u : 1.0f;
         consumer.addVertex(pose, p.x, p.y, p.z).setColor(rgb[0], rgb[1], rgb[2], alpha);
     }
 

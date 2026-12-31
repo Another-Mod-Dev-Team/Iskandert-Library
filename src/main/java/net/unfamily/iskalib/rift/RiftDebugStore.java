@@ -27,7 +27,7 @@ public final class RiftDebugStore {
                 at.x,
                 at.y,
                 at.z,
-                yawFromPosition(at.x, at.y, at.z),
+                player.getRandom().nextFloat() * 360.0f,
                 corruption);
         RIFTS.add(pose);
         syncAll(player.level().getServer());
@@ -52,16 +52,5 @@ public final class RiftDebugStore {
 
     public static synchronized void syncAll(MinecraftServer server) {
         IskaLibNetworking.syncRifts(server);
-    }
-
-    /** Stable yaw derived from world position so nearby rifts do not share one facing. */
-    public static float yawFromPosition(double x, double y, double z) {
-        long bits = Double.doubleToLongBits(x) * 31L
-                + Double.doubleToLongBits(y) * 17L
-                + Double.doubleToLongBits(z);
-        bits ^= bits >>> 33;
-        bits *= 0xff51afd7ed558ccdL;
-        bits ^= bits >>> 33;
-        return (bits & 0xFFFFL) * (360.0f / 65536.0f);
     }
 }

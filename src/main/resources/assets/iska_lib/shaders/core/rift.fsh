@@ -70,7 +70,7 @@ void main() {
         // Opaque darker interior. Stay readable from every angle.
         vec3 rgb = mix(coreCol, midCol, 0.18 + 0.16 * veins);
         rgb *= 0.94 + 0.06 * pulse;
-        fragColor = vec4(rgb, 0.98) * ColorModulator;
+        fragColor = vec4(rgb, 1.0) * ColorModulator;
         return;
     }
 
