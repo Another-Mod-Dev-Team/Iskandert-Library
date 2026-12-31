@@ -89,6 +89,10 @@ public final class InsetAreaBorderRenderer {
         if (borders.isEmpty()) {
             return;
         }
+        if (IrisShaderCompat.isShaderPackInUse()) {
+            // 26.1.2 Iris overlay remap can crash with Missing sampler Sampler1.
+            return;
+        }
 
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack poseStack = event.getPoseStack();

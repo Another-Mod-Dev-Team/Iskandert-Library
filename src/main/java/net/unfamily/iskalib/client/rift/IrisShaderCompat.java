@@ -16,10 +16,11 @@ public final class IrisShaderCompat {
     private IrisShaderCompat() {}
 
     /**
-     * POSITION_COLOR quads that Iris can shade. Debug pipelines are not in Iris override lists.
+     * Overlay quads for the no-pack path. Iris 26.1.2 Compat that remaps these draws onto
+     * lightning/debug pipelines is disabled: those remaps can request Sampler1 and crash.
      */
     public static RenderType overlayQuads() {
-        return isShaderPackInUse() ? RenderTypes.lightning() : RenderTypes.debugQuads();
+        return RenderTypes.debugQuads();
     }
 
     public static boolean isShaderPackInUse() {

@@ -14,5 +14,6 @@ public final class IskaLibFluxClientHooks {
     @SubscribeEvent
     public static void registerParticleProviders(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(IskaLibParticles.UNKNOWN_FLUX_HIT.get(), UnknownFluxHitParticle.Provider::new);
+        event.registerSpriteSet(IskaLibParticles.RIFT_CORRUPT.get(), UnknownFluxHitParticle.CorruptProvider::new);
     }
 }

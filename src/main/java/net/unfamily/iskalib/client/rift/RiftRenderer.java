@@ -11,23 +11,27 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.unfamily.iskalib.IskaLib;
+import net.unfamily.iskalib.flux.IskaLibParticles;
 import net.unfamily.iskalib.rift.RiftDebugPose;
+import net.unfamily.iskalib.rift.RiftDebugStore;
 
 import java.util.List;
 
 /**
  * Test renderer for debug rifts. Builds a tapered 3D tear along a wavy spine.
- * Custom pipeline when no Iris pack is active; otherwise a vertex-colored fallback.
- * Vertex color packing for the custom shader: u=rim, v=along, b=layer, a=corruption.
+ * Custom pipeline with or without an Iris pack; debug quads only when that pipeline is unavailable
+ * and no pack is active. Vertex color packing for the custom shader: u=rim, v=along, b=layer, a=corruption.
  */
 public final class RiftRenderer {
     private static final Identifier SHADER = Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "core/rift");
@@ -52,6 +56,7 @@ public final class RiftRenderer {
     private static RenderPipeline riftPipeline;
     private static RenderType riftDrawType;
     private static boolean customTypeFailed;
+    private static long lastParticleTick = Long.MIN_VALUE;
 
     private RiftRenderer() {}
 
@@ -82,6 +87,8 @@ public final class RiftRenderer {
         }
 
         String dimension = mc.level.dimension().identifier().toString();
+        float time = mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        spawnRiftParticles(mc.level, rifts, dimension);
         Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
         PoseStack poseStack = event.getPoseStack();
         poseStack.pushPose();
@@ -89,10 +96,14 @@ public final class RiftRenderer {
         PoseStack.Pose pose = poseStack.last();
 
         boolean irisPack = IrisShaderCompat.isShaderPackInUse();
-        RenderType customType = irisPack ? null : customDrawType();
+        // Keep the custom rift pipeline with a pack: it is POSITION_COLOR and declares no Sampler1.
+        RenderType customType = customDrawType();
         boolean useCustom = customType != null;
-        // Iris has no override for debug_quads or the custom rift pipeline.
-        RenderType type = useCustom ? customType : (irisPack ? RenderTypes.lightning() : RenderTypes.debugQuads());
+        if (irisPack && !useCustom) {
+            poseStack.popPose();
+            return;
+        }
+        RenderType type = useCustom ? customType : RenderTypes.debugQuads();
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         try {
@@ -102,7 +113,7 @@ public final class RiftRenderer {
                 if (!dimension.equals(rift.dimension())) {
                     continue;
                 }
-                emitRift(consumer, pose, rift, useCustom, cam);
+                emitRift(consumer, pose, rift, useCustom, cam, time);
                 drew = true;
             }
             if (drew) {
@@ -142,8 +153,9 @@ public final class RiftRenderer {
             PoseStack.Pose pose,
             RiftDebugPose rift,
             boolean customUv,
-            Vec3 cam) {
-        float yaw = (float) Math.toRadians(rift.yaw());
+            Vec3 cam,
+            float time) {
+        float yaw = (float) Math.toRadians(RiftDebugStore.yawFromPosition(rift.x(), rift.y(), rift.z()));
         float rightX = (float) Math.cos(yaw);
         float rightZ = (float) Math.sin(yaw);
         float fwdX = -rightZ;
@@ -163,10 +175,10 @@ public final class RiftRenderer {
         float[][] rimU = new float[SEGMENTS + 1][RADIAL];
         for (int i = 0; i <= SEGMENTS; i++) {
             float t = i / (float) SEGMENTS;
-            core[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, CORE_SCALE);
-            rim[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, RIM_SCALE);
-            fillFresnel(core[i], coreU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 0.55f);
-            fillFresnel(rim[i], rimU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 1.0f);
+            core[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, CORE_SCALE, time);
+            rim[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, RIM_SCALE, time);
+            fillFresnel(core[i], coreU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 0.55f, time);
+            fillFresnel(rim[i], rimU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 1.0f, time);
         }
 
         emitShell(consumer, pose, core, coreU, customUv, 0.0f, corruption, false);
@@ -188,13 +200,11 @@ public final class RiftRenderer {
             float camX,
             float camY,
             float camZ,
-            float scale) {
+            float scale,
+            float time) {
         float taper = tipTaper(t);
-        float y = cy + (t - 0.5f) * HEIGHT;
-        float waveX = (float) (Math.sin(t * 5.4 + seed * 0.17) * 0.20
-                + Math.sin(t * 11.2 + seed * 0.31) * 0.05) * taper;
-        float waveZ = (float) (Math.cos(t * 4.6 + seed * 0.23) * 0.14
-                + Math.sin(t * 8.8 + seed * 0.11) * 0.03) * taper;
+        float waveX = spineWaveX(t, seed, taper, time);
+        float waveZ = spineWaveZ(t, seed, taper, time);
         float spineX = cx + rightX * waveX + fwdX * waveZ;
         float spineZ = cz + rightZ * waveX + fwdZ * waveZ;
         for (int k = 0; k < RADIAL; k++) {
@@ -226,13 +236,12 @@ public final class RiftRenderer {
             float fwdZ,
             float t,
             int seed,
-            float scale) {
+            float scale,
+            float time) {
         float taper = tipTaper(t);
         float y = cy + (t - 0.5f) * HEIGHT;
-        float waveX = (float) (Math.sin(t * 5.4 + seed * 0.17) * 0.20
-                + Math.sin(t * 11.2 + seed * 0.31) * 0.05) * taper;
-        float waveZ = (float) (Math.cos(t * 4.6 + seed * 0.23) * 0.14
-                + Math.sin(t * 8.8 + seed * 0.11) * 0.03) * taper;
+        float waveX = spineWaveX(t, seed, taper, time);
+        float waveZ = spineWaveZ(t, seed, taper, time);
         float spineX = cx + rightX * waveX + fwdX * waveZ;
         float spineZ = cz + rightZ * waveX + fwdZ * waveZ;
         float halfW = MAX_HALF_WIDTH * taper * scale;
@@ -316,6 +325,63 @@ public final class RiftRenderer {
                 spineX + rightX * localX + fwdX * localZ,
                 y,
                 spineZ + rightZ * localX + fwdZ * localZ);
+    }
+
+    private static float spineWaveX(float t, int seed, float taper, float time) {
+        return (float) (Math.sin(t * 5.4 + seed * 0.17) * 0.20
+                + Math.sin(t * 11.2 + seed * 0.31) * 0.05
+                + Math.sin(time * 0.09 + t * 3.4 + seed * 0.07) * 0.035
+                + Math.sin(time * 0.05 + t * 1.6) * 0.018) * taper;
+    }
+
+    private static float spineWaveZ(float t, int seed, float taper, float time) {
+        return (float) (Math.cos(t * 4.6 + seed * 0.23) * 0.14
+                + Math.sin(t * 8.8 + seed * 0.11) * 0.03
+                + Math.cos(time * 0.08 + t * 2.8 + seed * 0.05) * 0.028
+                + Math.sin(time * 0.045 + t * 1.3) * 0.014) * taper;
+    }
+
+    private static void spawnRiftParticles(ClientLevel level, List<RiftDebugPose> rifts, String dimension) {
+        long tick = level.getGameTime();
+        if (tick == lastParticleTick) {
+            return;
+        }
+        lastParticleTick = tick;
+        RandomSource random = level.getRandom();
+        for (RiftDebugPose rift : rifts) {
+            if (!dimension.equals(rift.dimension())) {
+                continue;
+            }
+            float corruption = rift.corruption();
+            // Healthy UF sparks stay occasional until the rift is fully corrupted.
+            if (corruption < 1.0f && random.nextFloat() < 0.07f) {
+                spawnSpark(level, rift, random, false);
+            }
+            if (corruption > 0.0f && random.nextFloat() < corruption * 0.22f) {
+                spawnSpark(level, rift, random, true);
+            }
+        }
+    }
+
+    private static void spawnSpark(ClientLevel level, RiftDebugPose rift, RandomSource random, boolean corrupted) {
+        float along = random.nextFloat();
+        float taper = tipTaper(along);
+        double y = rift.y() + (along - 0.5) * HEIGHT;
+        double radius = 0.08 + 0.18 * taper;
+        double ang = random.nextDouble() * Math.PI * 2.0;
+        double x = rift.x() + Math.cos(ang) * radius;
+        double z = rift.z() + Math.sin(ang) * radius;
+        double xd = (random.nextDouble() - 0.5) * 0.04;
+        double yd = 0.01 + random.nextDouble() * 0.03;
+        double zd = (random.nextDouble() - 0.5) * 0.04;
+        level.addParticle(
+                corrupted ? IskaLibParticles.RIFT_CORRUPT.get() : IskaLibParticles.UNKNOWN_FLUX_HIT.get(),
+                x,
+                y,
+                z,
+                xd,
+                yd,
+                zd);
     }
 
     private static float tipTaper(float t) {

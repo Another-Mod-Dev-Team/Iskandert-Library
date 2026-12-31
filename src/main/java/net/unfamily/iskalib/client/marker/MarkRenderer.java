@@ -352,6 +352,10 @@ public final class MarkRenderer {
         }
 
         checkPlayerLookingAtMarker();
+        if (IrisShaderCompat.isShaderPackInUse()) {
+            // 26.1.2 Iris overlay remap can crash with Missing sampler Sampler1.
+            return;
+        }
 
         PoseStack poseStack = new PoseStack();
         var cam = mc.gameRenderer.getMainCamera().position();
@@ -458,9 +462,6 @@ public final class MarkRenderer {
     }
 
     private static RenderType markerDrawTypeThroughWall() {
-        if (IrisShaderCompat.isShaderPackInUse()) {
-            return RenderTypes.lightning();
-        }
         RenderType cached = markerDrawTypeThroughWall;
         if (cached != null) {
             return cached;
@@ -476,9 +477,6 @@ public final class MarkRenderer {
     }
 
     private static RenderType markerDrawTypeDepth() {
-        if (IrisShaderCompat.isShaderPackInUse()) {
-            return RenderTypes.lightning();
-        }
         RenderType cached = markerDrawTypeDepth;
         if (cached != null) {
             return cached;

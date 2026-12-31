@@ -23,6 +23,13 @@ public final class IskaLibParticles {
     /** Fixed spawn tint matching {@code #384994}. Old tint: {@code 0x2b576c}. */
     public static final int UNKNOWN_FLUX_HIT_RGB = 0x384994;
 
+    /** Dark rift spark, same enchanted-hit motion as {@link #UNKNOWN_FLUX_HIT}. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> RIFT_CORRUPT =
+            PARTICLE_TYPES.register("rift_corrupt", () -> new SimpleParticleType(false));
+
+    /** Corrupted rift tint matching the dark crystal palette. */
+    public static final int RIFT_CORRUPT_RGB = 0x1B4558;
+
     private IskaLibParticles() {}
 
     public static void register(IEventBus modEventBus) {

@@ -25,6 +25,19 @@ public final class UnknownFluxHitParticle extends SingleQuadParticle {
             double ySpeed,
             double zSpeed,
             TextureAtlasSprite sprite) {
+        this(level, x, y, z, xSpeed, ySpeed, zSpeed, sprite, IskaLibParticles.UNKNOWN_FLUX_HIT_RGB);
+    }
+
+    private UnknownFluxHitParticle(
+            ClientLevel level,
+            double x,
+            double y,
+            double z,
+            double xSpeed,
+            double ySpeed,
+            double zSpeed,
+            TextureAtlasSprite sprite,
+            int rgb) {
         super(level, x, y, z, 0.0, 0.0, 0.0, sprite);
         this.friction = 0.7F;
         this.gravity = 0.5F;
@@ -34,7 +47,6 @@ public final class UnknownFluxHitParticle extends SingleQuadParticle {
         this.xd += xSpeed * 0.4;
         this.yd += ySpeed * 0.4;
         this.zd += zSpeed * 0.4;
-        int rgb = IskaLibParticles.UNKNOWN_FLUX_HIT_RGB;
         float brightness = this.random.nextFloat() * 0.15F + 0.85F;
         this.rCol = ((rgb >> 16) & 0xFF) / 255.0F * brightness;
         this.gCol = ((rgb >> 8) & 0xFF) / 255.0F * brightness;
@@ -80,6 +92,29 @@ public final class UnknownFluxHitParticle extends SingleQuadParticle {
                 double zSpeed,
                 RandomSource random) {
             return new UnknownFluxHitParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, this.sprites.get(random));
+        }
+    }
+
+    public static final class CorruptProvider implements ParticleProvider<SimpleParticleType> {
+        private final SpriteSet sprites;
+
+        public CorruptProvider(SpriteSet sprites) {
+            this.sprites = sprites;
+        }
+
+        @Override
+        public Particle createParticle(
+                SimpleParticleType type,
+                ClientLevel level,
+                double x,
+                double y,
+                double z,
+                double xSpeed,
+                double ySpeed,
+                double zSpeed,
+                RandomSource random) {
+            return new UnknownFluxHitParticle(
+                    level, x, y, z, xSpeed, ySpeed, zSpeed, this.sprites.get(random), IskaLibParticles.RIFT_CORRUPT_RGB);
         }
     }
 }
