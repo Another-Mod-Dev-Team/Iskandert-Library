@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
+import net.unfamily.iskalib.client.IrisShaderCompat;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.core.BlockPos;
@@ -524,7 +525,7 @@ public class MarkRenderer {
         }
 
         if (hasVertices) {
-            BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+            drawImmediateOrSkip(bufferBuilder);
         }
 
         RenderSystem.depthMask(true);
@@ -581,7 +582,7 @@ public class MarkRenderer {
         
         // Complete the rendering only if we have vertices
         if (hasVertices) {
-            BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+            drawImmediateOrSkip(bufferBuilder);
         }
         
         RenderSystem.enableDepthTest();
@@ -623,7 +624,7 @@ public class MarkRenderer {
         
         // Complete the rendering only if we have vertices
         if (hasVertices) {
-            BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+            drawImmediateOrSkip(bufferBuilder);
         }
         
         RenderSystem.enableDepthTest();
@@ -832,6 +833,23 @@ public class MarkRenderer {
             this.expirationTime = expirationTime;
             this.throughWalls = throughWalls;
             this.yCenteredThickness = yCenteredThickness;
+        }
+    }
+
+    private static void drawImmediateOrSkip(BufferBuilder bufferBuilder) {
+        try {
+            BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
+        } catch (Throwable t) {
+            if (!IrisShaderCompat.isShaderPackInUse()) {
+                if (t instanceof RuntimeException runtime) {
+                    throw runtime;
+                }
+                if (t instanceof Error error) {
+                    throw error;
+                }
+                throw new RuntimeException(t);
+            }
+            // Shader packs can reject immediate POSITION_COLOR draws; never crash the client.
         }
     }
 } 

@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.unfamily.iskalib.client.IrisShaderCompat;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -122,7 +123,7 @@ public final class AreaBorderRenderer {
         poseStack.translate(-cam.x, -cam.y, -cam.z);
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = RenderType.debugFilledBox();
+        RenderType type = IrisShaderCompat.overlayQuads();
         VertexConsumer consumer = buffers.getBuffer(type);
 
         RenderSystem.disableDepthTest();
@@ -131,6 +132,8 @@ public final class AreaBorderRenderer {
                 drawThickEdgeBox(poseStack, consumer, border.corner1, border.corner2, border.color);
             }
             buffers.endBatch(type);
+        } catch (Throwable ignored) {
+            // Shader-pack pipelines can reject overlay draws; never crash the client.
         } finally {
             RenderSystem.enableDepthTest();
             poseStack.popPose();
