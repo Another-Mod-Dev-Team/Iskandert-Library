@@ -3,7 +3,13 @@ package net.unfamily.iskalib.client.marker;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.unfamily.iskalib.client.rift.RiftDebugClientCache;
+import net.unfamily.iskalib.client.rift.RiftRenderer;
+import net.unfamily.iskalib.network.RiftDebugSyncS2CPayload;
+
+import java.util.List;
 
 /**
  * Subscribes to the level render pipeline for world markers.
@@ -40,5 +46,11 @@ public final class VanillaWorldMarkerClientHooks {
         AreaBorderRenderer.getInstance().render(event);
         InsetAreaBorderRenderer.getInstance().render(event);
         MarkRenderer.getInstance().renderWorldMarkers(partialTick);
+        RiftRenderer.render(event);
+    }
+
+    @SubscribeEvent
+    public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        RiftDebugClientCache.apply(new RiftDebugSyncS2CPayload(List.of()));
     }
 }

@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.unfamily.iskalib.client.rift.IrisShaderCompat;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -96,7 +97,7 @@ public final class InsetAreaBorderRenderer {
         PoseStack.Pose pose = poseStack.last();
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = RenderTypes.debugQuads();
+        RenderType type = IrisShaderCompat.overlayQuads();
         VertexConsumer consumer = buffers.getBuffer(type);
 
         try {
@@ -104,6 +105,8 @@ public final class InsetAreaBorderRenderer {
                 drawInsetEdgeBox(consumer, pose, border.corner1, border.corner2, border.color);
             }
             buffers.endBatch(type);
+        } catch (Throwable ignored) {
+            // Shader-pack pipelines can reject overlay draws; never crash the client.
         } finally {
             poseStack.popPose();
         }

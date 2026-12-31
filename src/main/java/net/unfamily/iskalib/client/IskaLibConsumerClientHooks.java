@@ -32,6 +32,7 @@ public final class IskaLibConsumerClientHooks {
         modEventBus.addListener(IskaLibGasAssetPack::onAddPackFinders);
         modEventBus.addListener(IskaLibLiquidFluidModels::registerFluidModels);
         net.unfamily.iskalib.client.claim.map.AdminClaimMapBootstrap.hookOnce();
+        modEventBus.addListener(net.unfamily.iskalib.client.rift.RiftRenderer::registerPipeline);
     }
 
     private static boolean isPhysicalClient() {

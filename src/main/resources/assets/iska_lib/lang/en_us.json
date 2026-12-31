@@ -103,5 +103,9 @@
   "commands.iska_lib.claim.get.header": "Admin claims at this position: %s",
   "commands.iska_lib.claim.show.need_player": "Only a player can toggle hidden claim map visibility.",
   "commands.iska_lib.claim.show.on": "Hidden stage-rule claims are now visible on your maps.",
-  "commands.iska_lib.claim.show.off": "Hidden stage-rule claims are now hidden on your maps."
+  "commands.iska_lib.claim.show.off": "Hidden stage-rule claims are now hidden on your maps.",
+  "commands.iska_lib.rift.player_only": "This command can only be used by a player.",
+  "commands.iska_lib.rift.spawned": "Spawned a debug rift at %s %s %s (%s%% corruption).",
+  "commands.iska_lib.rift.corrupted": "Set corruption of %s debug rift(s) to %s%%.",
+  "commands.iska_lib.rift.cleared": "Cleared %s debug rift(s)."
 }

@@ -126,6 +126,11 @@ public class IskaLib {
             } catch (Throwable t) {
                 LOGGER.error("Failed to clear admin claim chunkloads", t);
             }
+            try {
+                net.unfamily.iskalib.rift.RiftDebugStore.clear(event.getServer());
+            } catch (Throwable t) {
+                LOGGER.error("Failed to clear debug rifts", t);
+            }
         }
     }
 

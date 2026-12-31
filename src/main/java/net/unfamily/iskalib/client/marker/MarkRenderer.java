@@ -19,6 +19,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.unfamily.iskalib.client.rift.IrisShaderCompat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -394,6 +395,8 @@ public final class MarkRenderer {
         if (hasVertices) {
             try (MeshData mesh = bufferBuilder.buildOrThrow()) {
                 (throughWallsPass ? markerDrawTypeThroughWall() : markerDrawTypeDepth()).draw(mesh);
+            } catch (Throwable ignored) {
+                // Shader-pack pipelines can reject overlay draws; never crash the client.
             }
         }
     }
@@ -427,6 +430,8 @@ public final class MarkRenderer {
         if (hasVertices) {
             try (MeshData mesh = bufferBuilder.buildOrThrow()) {
                 markerDrawTypeThroughWall().draw(mesh);
+            } catch (Throwable ignored) {
+                // Shader-pack pipelines can reject overlay draws; never crash the client.
             }
         }
     }
@@ -446,11 +451,16 @@ public final class MarkRenderer {
         if (hasVertices) {
             try (MeshData mesh = bufferBuilder.buildOrThrow()) {
                 markerDrawTypeThroughWall().draw(mesh);
+            } catch (Throwable ignored) {
+                // Shader-pack pipelines can reject overlay draws; never crash the client.
             }
         }
     }
 
     private static RenderType markerDrawTypeThroughWall() {
+        if (IrisShaderCompat.isShaderPackInUse()) {
+            return RenderTypes.lightning();
+        }
         RenderType cached = markerDrawTypeThroughWall;
         if (cached != null) {
             return cached;
@@ -466,6 +476,9 @@ public final class MarkRenderer {
     }
 
     private static RenderType markerDrawTypeDepth() {
+        if (IrisShaderCompat.isShaderPackInUse()) {
+            return RenderTypes.lightning();
+        }
         RenderType cached = markerDrawTypeDepth;
         if (cached != null) {
             return cached;

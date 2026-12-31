@@ -11,6 +11,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.unfamily.iskalib.IskaLib;
 import net.unfamily.iskalib.claim.AdminClaimApi;
 import net.unfamily.iskalib.claim.ClaimMapVisibility;
+import net.unfamily.iskalib.rift.RiftDebugStore;
 
 @EventBusSubscriber(modid = IskaLib.MOD_ID)
 public final class IskaLibNetworking {
@@ -32,12 +33,27 @@ public final class IskaLibNetworking {
                         }
                     }
                 }));
+        registrar.playToClient(
+                RiftDebugSyncS2CPayload.TYPE,
+                RiftDebugSyncS2CPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> {
+                    if (IskaLib.isPhysicalClient()) {
+                        try {
+                            Class.forName("net.unfamily.iskalib.client.rift.RiftDebugClientCache")
+                                    .getMethod("apply", RiftDebugSyncS2CPayload.class)
+                                    .invoke(null, payload);
+                        } catch (Throwable t) {
+                            IskaLib.LOGGER.debug("Rift debug client cache unavailable: {}", t.getMessage());
+                        }
+                    }
+                }));
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             syncTo(player);
+            syncRiftsTo(player);
         }
     }
 
@@ -57,6 +73,23 @@ public final class IskaLibNetworking {
         }
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             syncTo(player);
+        }
+    }
+
+    public static void syncRiftsTo(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+        PacketDistributor.sendToPlayer(player, RiftDebugSyncS2CPayload.fromStore(RiftDebugStore.snapshot()));
+    }
+
+    public static void syncRifts(MinecraftServer server) {
+        if (server == null) {
+            return;
+        }
+        RiftDebugSyncS2CPayload payload = RiftDebugSyncS2CPayload.fromStore(RiftDebugStore.snapshot());
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            PacketDistributor.sendToPlayer(player, payload);
         }
     }
 }

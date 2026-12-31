@@ -21,6 +21,7 @@ public final class IskaLibCommandBootstrap {
         }
         StageCommand.register(dispatcher);
         IskaLibDebugCommand.register(dispatcher);
+        RiftDebugCommand.register(dispatcher);
         ExplosionCommand.register(dispatcher);
         ShopTeamCommand.register(dispatcher);
         ClaimCommand.register(dispatcher);

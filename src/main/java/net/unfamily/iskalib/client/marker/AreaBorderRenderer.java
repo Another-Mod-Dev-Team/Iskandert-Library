@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.unfamily.iskalib.client.rift.IrisShaderCompat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -131,7 +132,7 @@ public final class AreaBorderRenderer {
 
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         // QUADS + no cull so thin beams remain visible from any angle
-        RenderType type = RenderTypes.debugQuads();
+        RenderType type = IrisShaderCompat.overlayQuads();
         VertexConsumer consumer = buffers.getBuffer(type);
 
         try {
@@ -139,6 +140,8 @@ public final class AreaBorderRenderer {
                 drawThickEdgeBox(consumer, pose, border.corner1, border.corner2, border.color);
             }
             buffers.endBatch(type);
+        } catch (Throwable ignored) {
+            // Shader-pack pipelines can reject overlay draws; never crash the client.
         } finally {
             poseStack.popPose();
         }

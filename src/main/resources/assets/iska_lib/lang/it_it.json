@@ -103,5 +103,9 @@
   "commands.iska_lib.claim.get.header": "Claim admin in questa posizione: %s",
   "commands.iska_lib.claim.show.need_player": "Solo un giocatore può attivare la visione dei claim nascosti.",
   "commands.iska_lib.claim.show.on": "I claim nascosti dalle stage rule sono ora visibili sulle tue mappe.",
-  "commands.iska_lib.claim.show.off": "I claim nascosti dalle stage rule sono di nuovo nascosti sulle tue mappe."
+  "commands.iska_lib.claim.show.off": "I claim nascosti dalle stage rule sono di nuovo nascosti sulle tue mappe.",
+  "commands.iska_lib.rift.player_only": "Questo comando può essere usato solo da un giocatore.",
+  "commands.iska_lib.rift.spawned": "Rift di debug spawnato a %s %s %s (corruzione %s%%).",
+  "commands.iska_lib.rift.corrupted": "Corruzione di %s rift di debug impostata a %s%%.",
+  "commands.iska_lib.rift.cleared": "Rimossi %s rift di debug."
 }

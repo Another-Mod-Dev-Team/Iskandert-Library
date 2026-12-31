@@ -1,0 +1,336 @@
+package net.unfamily.iskalib.client.rift;
+
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.unfamily.iskalib.IskaLib;
+import net.unfamily.iskalib.rift.RiftDebugPose;
+
+import java.util.List;
+
+/**
+ * Test renderer for debug rifts. Builds a tapered 3D tear along a wavy spine.
+ * Custom pipeline when no Iris pack is active; otherwise a vertex-colored fallback.
+ * Vertex color packing for the custom shader: u=rim, v=along, b=layer, a=corruption.
+ */
+public final class RiftRenderer {
+    private static final Identifier SHADER = Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "core/rift");
+    private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath(IskaLib.MOD_ID, "pipeline/rift");
+    private static final int SEGMENTS = 96;
+    private static final int RADIAL = 64;
+    private static final float HEIGHT = 2.55f;
+    private static final float MAX_HALF_WIDTH = 0.26f;
+    private static final float MAX_HALF_DEPTH = 0.10f;
+    private static final float CORE_SCALE = 1.00f;
+    private static final float RIM_SCALE = 1.22f;
+
+    // Healthy palette from Unknown Flux (#384994) plus rift/stable crystal teals and blues.
+    private static final float[] HEALTHY_CORE = {0.02f, 0.16f, 0.28f};
+    private static final float[] HEALTHY_MID = {0.00f, 0.48f, 0.56f};
+    private static final float[] HEALTHY_RIM = {0.18f, 0.92f, 0.96f};
+    // Corrupted palette from dark_rift_crystal.
+    private static final float[] DARK_CORE = {0.04f, 0.05f, 0.08f};
+    private static final float[] DARK_MID = {0.03f, 0.12f, 0.20f};
+    private static final float[] DARK_RIM = {0.16f, 0.46f, 0.64f};
+
+    private static RenderPipeline riftPipeline;
+    private static RenderType riftDrawType;
+    private static boolean customTypeFailed;
+
+    private RiftRenderer() {}
+
+    public static void registerPipeline(RegisterRenderPipelinesEvent event) {
+        riftPipeline = RenderPipeline.builder()
+                .withLocation(PIPELINE_ID)
+                .withVertexShader(SHADER)
+                .withFragmentShader(SHADER)
+                .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+                .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+                .withUniform("Globals", UniformType.UNIFORM_BUFFER)
+                .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                .withCull(false)
+                .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
+                .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false))
+                .build();
+        event.registerPipeline(riftPipeline);
+    }
+
+    public static void render(RenderLevelStageEvent.AfterTranslucentBlocks event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            return;
+        }
+        List<RiftDebugPose> rifts = RiftDebugClientCache.rifts();
+        if (rifts.isEmpty()) {
+            return;
+        }
+
+        String dimension = mc.level.dimension().identifier().toString();
+        Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
+        PoseStack poseStack = event.getPoseStack();
+        poseStack.pushPose();
+        poseStack.translate(-cam.x, -cam.y, -cam.z);
+        PoseStack.Pose pose = poseStack.last();
+
+        boolean irisPack = IrisShaderCompat.isShaderPackInUse();
+        RenderType customType = irisPack ? null : customDrawType();
+        boolean useCustom = customType != null;
+        // Iris has no override for debug_quads or the custom rift pipeline.
+        RenderType type = useCustom ? customType : (irisPack ? RenderTypes.lightning() : RenderTypes.debugQuads());
+
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        try {
+            VertexConsumer consumer = buffers.getBuffer(type);
+            boolean drew = false;
+            for (RiftDebugPose rift : rifts) {
+                if (!dimension.equals(rift.dimension())) {
+                    continue;
+                }
+                emitRift(consumer, pose, rift, useCustom, cam);
+                drew = true;
+            }
+            if (drew) {
+                buffers.endBatch(type);
+            }
+        } catch (Throwable ignored) {
+            // Shader-pack pipelines can reject custom or fallback draws; never crash the client.
+        } finally {
+            poseStack.popPose();
+        }
+    }
+
+    private static RenderType customDrawType() {
+        if (customTypeFailed) {
+            return null;
+        }
+        if (riftDrawType != null) {
+            return riftDrawType;
+        }
+        RenderPipeline pipeline = riftPipeline;
+        if (pipeline == null) {
+            customTypeFailed = true;
+            return null;
+        }
+        try {
+            RenderSetup setup = RenderSetup.builder(pipeline).createRenderSetup();
+            riftDrawType = RenderType.create("iska_lib/rift", setup);
+            return riftDrawType;
+        } catch (Throwable ignored) {
+            customTypeFailed = true;
+            return null;
+        }
+    }
+
+    private static void emitRift(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            RiftDebugPose rift,
+            boolean customUv,
+            Vec3 cam) {
+        float yaw = (float) Math.toRadians(rift.yaw());
+        float rightX = (float) Math.cos(yaw);
+        float rightZ = (float) Math.sin(yaw);
+        float fwdX = -rightZ;
+        float fwdZ = rightX;
+        float cx = (float) rift.x();
+        float cy = (float) rift.y();
+        float cz = (float) rift.z();
+        int seed = hashSeed(rift);
+        float corruption = rift.corruption();
+        float camX = (float) cam.x;
+        float camY = (float) cam.y;
+        float camZ = (float) cam.z;
+
+        Vec[][] core = new Vec[SEGMENTS + 1][RADIAL];
+        Vec[][] rim = new Vec[SEGMENTS + 1][RADIAL];
+        float[][] coreU = new float[SEGMENTS + 1][RADIAL];
+        float[][] rimU = new float[SEGMENTS + 1][RADIAL];
+        for (int i = 0; i <= SEGMENTS; i++) {
+            float t = i / (float) SEGMENTS;
+            core[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, CORE_SCALE);
+            rim[i] = ringAt(cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, RIM_SCALE);
+            fillFresnel(core[i], coreU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 0.55f);
+            fillFresnel(rim[i], rimU[i], cx, cy, cz, rightX, rightZ, fwdX, fwdZ, t, seed, camX, camY, camZ, 1.0f);
+        }
+
+        emitShell(consumer, pose, core, coreU, customUv, 0.0f, corruption, false);
+        emitShell(consumer, pose, rim, rimU, customUv, 1.0f, corruption, true);
+    }
+
+    private static void fillFresnel(
+            Vec[] ring,
+            float[] outU,
+            float cx,
+            float cy,
+            float cz,
+            float rightX,
+            float rightZ,
+            float fwdX,
+            float fwdZ,
+            float t,
+            int seed,
+            float camX,
+            float camY,
+            float camZ,
+            float scale) {
+        float taper = tipTaper(t);
+        float y = cy + (t - 0.5f) * HEIGHT;
+        float waveX = (float) (Math.sin(t * 5.4 + seed * 0.17) * 0.20
+                + Math.sin(t * 11.2 + seed * 0.31) * 0.05) * taper;
+        float waveZ = (float) (Math.cos(t * 4.6 + seed * 0.23) * 0.14
+                + Math.sin(t * 8.8 + seed * 0.11) * 0.03) * taper;
+        float spineX = cx + rightX * waveX + fwdX * waveZ;
+        float spineZ = cz + rightZ * waveX + fwdZ * waveZ;
+        for (int k = 0; k < RADIAL; k++) {
+            Vec p = ring[k];
+            float nx = p.x - spineX;
+            float ny = 0.0f;
+            float nz = p.z - spineZ;
+            float vx = camX - p.x;
+            float vy = camY - p.y;
+            float vz = camZ - p.z;
+            float nLen = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+            float vLen = (float) Math.sqrt(vx * vx + vy * vy + vz * vz);
+            float ndotv = 1.0f;
+            if (nLen > 1.0e-5f && vLen > 1.0e-5f) {
+                ndotv = Math.abs((nx * vx + ny * vy + nz * vz) / (nLen * vLen));
+            }
+            float fresnel = (float) Math.pow(1.0f - ndotv, 1.35);
+            outU[k] = Math.min(1.0f, fresnel * scale);
+        }
+    }
+
+    private static Vec[] ringAt(
+            float cx,
+            float cy,
+            float cz,
+            float rightX,
+            float rightZ,
+            float fwdX,
+            float fwdZ,
+            float t,
+            int seed,
+            float scale) {
+        float taper = tipTaper(t);
+        float y = cy + (t - 0.5f) * HEIGHT;
+        float waveX = (float) (Math.sin(t * 5.4 + seed * 0.17) * 0.20
+                + Math.sin(t * 11.2 + seed * 0.31) * 0.05) * taper;
+        float waveZ = (float) (Math.cos(t * 4.6 + seed * 0.23) * 0.14
+                + Math.sin(t * 8.8 + seed * 0.11) * 0.03) * taper;
+        float spineX = cx + rightX * waveX + fwdX * waveZ;
+        float spineZ = cz + rightZ * waveX + fwdZ * waveZ;
+        float halfW = MAX_HALF_WIDTH * taper * scale;
+        float halfD = MAX_HALF_DEPTH * taper * scale;
+        Vec[] ring = new Vec[RADIAL];
+        for (int k = 0; k < RADIAL; k++) {
+            float ang = (float) (k * (Math.PI * 2.0 / RADIAL));
+            float localX = (float) Math.cos(ang) * halfW;
+            float localZ = (float) Math.sin(ang) * halfD;
+            ring[k] = point(spineX, y, spineZ, rightX, rightZ, fwdX, fwdZ, localX, localZ);
+        }
+        return ring;
+    }
+
+    private static void emitShell(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            Vec[][] rings,
+            float[][] rimU,
+            boolean customUv,
+            float layer,
+            float corruption,
+            boolean rimShell) {
+        for (int i = 0; i < SEGMENTS; i++) {
+            float v0 = i / (float) SEGMENTS;
+            float v1 = (i + 1) / (float) SEGMENTS;
+            for (int k = 0; k < RADIAL; k++) {
+                int k2 = (k + 1) % RADIAL;
+                vertex(consumer, pose, rings[i][k], rimU[i][k], v0, customUv, layer, corruption, rimShell);
+                vertex(consumer, pose, rings[i][k2], rimU[i][k2], v0, customUv, layer, corruption, rimShell);
+                vertex(consumer, pose, rings[i + 1][k2], rimU[i + 1][k2], v1, customUv, layer, corruption, rimShell);
+                vertex(consumer, pose, rings[i + 1][k], rimU[i + 1][k], v1, customUv, layer, corruption, rimShell);
+            }
+        }
+    }
+
+    private static void vertex(
+            VertexConsumer consumer,
+            PoseStack.Pose pose,
+            Vec p,
+            float u,
+            float v,
+            boolean customUv,
+            float layer,
+            float corruption,
+            boolean rimShell) {
+        if (customUv) {
+            consumer.addVertex(pose, p.x, p.y, p.z).setColor(u, v, layer, corruption);
+            return;
+        }
+        float look = Math.min(corruption, 0.75f);
+        float vis = look <= 0.10f ? 0.0f : Math.min(1.0f, (look - 0.10f) / 0.90f);
+        float[] core = mixRgb(HEALTHY_CORE, DARK_CORE, vis);
+        float[] mid = mixRgb(HEALTHY_MID, DARK_MID, vis);
+        float[] rim = mixRgb(HEALTHY_RIM, DARK_RIM, vis);
+        float[] rgb = rimShell ? mixRgb(mid, rim, u) : mixRgb(core, mid, u * 0.45f);
+        float alpha = rimShell ? 0.08f + 0.62f * u : 0.98f;
+        consumer.addVertex(pose, p.x, p.y, p.z).setColor(rgb[0], rgb[1], rgb[2], alpha);
+    }
+
+    private static float[] mixRgb(float[] a, float[] b, float t) {
+        float u = Math.max(0.0f, Math.min(1.0f, t));
+        return new float[] {
+            a[0] + (b[0] - a[0]) * u,
+            a[1] + (b[1] - a[1]) * u,
+            a[2] + (b[2] - a[2]) * u
+        };
+    }
+
+    private static Vec point(
+            float spineX,
+            float y,
+            float spineZ,
+            float rightX,
+            float rightZ,
+            float fwdX,
+            float fwdZ,
+            float localX,
+            float localZ) {
+        return new Vec(
+                spineX + rightX * localX + fwdX * localZ,
+                y,
+                spineZ + rightZ * localX + fwdZ * localZ);
+    }
+
+    private static float tipTaper(float t) {
+        float s = (float) Math.sin(Math.PI * t);
+        return Math.max(0.02f, (float) Math.pow(s, 0.82));
+    }
+
+    private static int hashSeed(RiftDebugPose rift) {
+        int h = rift.dimension().hashCode();
+        h = 31 * h + Float.floatToIntBits((float) rift.x());
+        h = 31 * h + Float.floatToIntBits((float) rift.y());
+        h = 31 * h + Float.floatToIntBits((float) rift.z());
+        h = 31 * h + Float.floatToIntBits(rift.yaw());
+        return h;
+    }
+
+    private record Vec(float x, float y, float z) {}
+}
