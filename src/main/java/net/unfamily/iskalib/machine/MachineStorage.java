@@ -8,6 +8,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.transfer.fluid.FluidStacksResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 import net.neoforged.neoforge.transfer.item.ItemStacksResourceHandler;
 import net.unfamily.iskalib.flux.IUnknownFluxStorage;
 import net.unfamily.iskalib.flux.UnknownFluxStorage;
@@ -51,6 +52,14 @@ public final class MachineStorage {
                 case ITEM -> {
                     boolean modules = MachineLayout.isModulesBlockId(block.id());
                     itemHandlers.put(block.id(), new ResizableItemStacksResourceHandler(block.size()) {
+                        @Override
+                        protected int getCapacity(int index, ItemResource resource) {
+                            // Layout SlotSpec stack size is 1 for module slots; the default handler
+                            // capacity follows the item max stack (usually 64) and would let identical
+                            // modules merge into one index.
+                            return modules ? 1 : super.getCapacity(index, resource);
+                        }
+
                         @Override
                         protected void onContentsChanged(int index, ItemStack previousContents) {
                             onChanged.run();
