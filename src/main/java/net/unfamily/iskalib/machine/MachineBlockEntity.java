@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,6 +42,11 @@ public abstract class MachineBlockEntity extends BlockEntity {
     @Nullable
     private UUID ownerPlayer;
 
+    /** Coalesces {@code sendBlockUpdated} to at most once per server task flush. */
+    private boolean clientSyncQueued;
+    /** True while {@link #loadAdditional} is restoring storage (skip echo client sync). */
+    private boolean loadingStorage;
+
     /**
      * Machine-wide active transfer flags (Seedes/Sides config push/pull). Apply to every face / cell
      * that allows that direction; not stored per-face.
@@ -64,11 +70,37 @@ public abstract class MachineBlockEntity extends BlockEntity {
 
     /**
      * Item / fluid / energy storage mutated (insert, extract, or {@code set}). Always marks the BE
-     * dirty; override {@link #onMachineInventoryChanged()} for open-menu cache invalidation, etc.
+     * dirty and queues a coalesced client update so tanks / BER contents appear without waiting for
+     * a craft tick or a GUI interaction. Override {@link #onMachineInventoryChanged()} for
+     * open-menu cache invalidation, etc.
      */
     protected void onMachineStorageChanged() {
         setChanged();
         onMachineInventoryChanged();
+        queueClientSync();
+    }
+
+    /**
+     * Pushes the full BE tag to tracking clients after storage mutations (pipes, buckets, crafts).
+     * {@code setChanged()} alone only marks the chunk dirty for save.
+     */
+    private void queueClientSync() {
+        if (loadingStorage || clientSyncQueued || level == null || level.isClientSide()) {
+            return;
+        }
+        var server = level.getServer();
+        if (server == null) {
+            return;
+        }
+        clientSyncQueued = true;
+        server.execute(() -> {
+            clientSyncQueued = false;
+            if (isRemoved() || level == null || level.isClientSide()) {
+                return;
+            }
+            BlockState state = getBlockState();
+            level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+        });
     }
 
     /**
@@ -342,7 +374,12 @@ public abstract class MachineBlockEntity extends BlockEntity {
         if (savedVersion < CURRENT_MACHINE_DATA_VERSION) {
             migrateMachineData(savedVersion, input);
         }
-        storage.load(input.childOrEmpty("machineStorage"));
+        loadingStorage = true;
+        try {
+            storage.load(input.childOrEmpty("machineStorage"));
+        } finally {
+            loadingStorage = false;
+        }
         sideConfigs.loadStub(input.childOrEmpty("sideConfig"));
         ownerPlayer = input.read("ownerPlayer", UUIDUtil.CODEC).orElse(null);
         // Prefer machine-level flags; migrate from any face that still has legacy per-face flags.
